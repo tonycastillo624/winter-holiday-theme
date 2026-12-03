@@ -1,0 +1,5 @@
+{
+  "name": "winter-holiday-theme",
+  "owner": { "name": "tonycastillo624" },
+  "plugins": [{ "name": "winter-holiday", "source": "./" }]
+}
