@@ -17,3 +17,7 @@ From a shell:
 ```
 claude plugin install winter-holiday --marketplace tonycastillo624/winter-holiday-theme
 ```
+
+## Volume Monitor (court reporting)
+
+The `volume-monitor` folder holds a separate phone web app: a voice volume meter for court reporters. It shows your loudness in decibels, warns when you go over a limit you set, and has a room setup that measures the room and your voice to suggest a limit. Once GitHub Pages is on, open it at https://tonycastillo624.github.io/winter-holiday-theme/volume-monitor/
