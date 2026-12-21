@@ -86,9 +86,22 @@ input[type=range]{width:100%;height:44px;accent-color:var(--over);margin:4px 0 1
 #presets button[aria-pressed=true] span{color:var(--bg)}
 
 /* session */
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
-.stats b{display:block;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.2}
-.stats span{font-size:13px;color:var(--dim)}
+#session{background:linear-gradient(180deg,#202020,#141414);border:1px solid #2e2e2e}
+#session .head{align-items:center;margin-bottom:16px}
+#session h2{font-size:20px}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--dim);background:#0a0a0a;border-radius:999px;padding:6px 12px;white-space:nowrap}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.pill.live{color:var(--ok)}.pill.live::before{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{--c:var(--ink);background:#0a0a0a;border-radius:18px;padding:14px 16px 16px;display:grid;gap:6px;border:1px solid #1f1f1f}
+.tile .lab{font-size:13px;color:var(--dim);font-weight:600}
+.tile b{font-size:38px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;color:var(--c)}
+.tile small{font-size:14px;color:var(--dim);margin-left:4px;font-weight:600}
+.tile .note{font-size:13px;color:var(--c);font-weight:600}
+.tile .m{display:block;height:6px;border-radius:3px;background:#262626;overflow:hidden}
+.tile .m i{display:block;height:100%;width:0;border-radius:3px;background:var(--c)}
+.tile[data-s=ok]{--c:var(--ok)}.tile[data-s=near]{--c:var(--near)}.tile[data-s=over]{--c:var(--over)}
+#resetBtn{display:block;margin:14px auto 0;min-height:40px}
 
 /* settings */
 details{background:var(--panel);border-radius:22px;padding:4px 22px}
@@ -207,6 +220,17 @@ body.dim main > :not(#stage):not(header){opacity:.3}
     </div>
   </section>
 
+  <section id="session">
+    <div class="head"><h2>This session</h2><span class="pill" id="sTime">Not started</span></div>
+    <div class="tiles">
+      <div class="tile" id="tAvg"><span class="lab">Average</span><div><b id="sAvg">--</b><small>dB</small></div><i class="m"><i id="mAvg"></i></i></div>
+      <div class="tile" id="tPeak"><span class="lab">Loudest</span><div><b id="sPeak">--</b><small>dB</small></div><i class="m"><i id="mPeak"></i></i></div>
+      <div class="tile" id="tWarn"><span class="lab">Warnings</span><div><b id="sWarn">0</b></div><span class="note" id="nWarn">None yet</span></div>
+      <div class="tile" id="tPct"><span class="lab">Time over</span><div><b id="sPct">0%</b></div><i class="m"><i id="mPct"></i></i></div>
+    </div>
+    <button id="resetBtn" class="link">Reset session</button>
+  </section>
+
   <section id="roomBand" class="none"></section>
 
   <section>
@@ -216,16 +240,6 @@ body.dim main > :not(#stage):not(header){opacity:.3}
     <p class="small" id="leeNote"></p>
   </section>
 
-  <section>
-    <div class="head"><h2>This session</h2><button id="resetBtn" class="link">Reset</button></div>
-    <div class="stats">
-      <div><b id="sAvg">--</b><span>Average</span></div>
-      <div><b id="sPeak">--</b><span>Loudest</span></div>
-      <div><b id="sWarn">0</b><span>Warnings</span></div>
-      <div><b id="sPct">0%</b><span>Time over</span></div>
-    </div>
-    <div class="small" style="margin-top:14px" id="sTime">Not started</div>
-  </section>
 
   <details>
     <summary>Settings and tips</summary>
@@ -328,7 +342,7 @@ function stopAudio(){
   stream?.getTracks().forEach(t=>t.stop()); ctx?.close(); ctx=null; an=null;
   level=null; $('db').textContent='--'; setState('paused');
   $('runBtn').textContent='Resume'; $('runBtn').setAttribute('aria-pressed','true');
-  releaseWake();
+  releaseWake(); stats();
 }
 // instantaneous level in estimated dB (dBFS + calibration)
 function read(){
@@ -407,16 +421,27 @@ function face(v){
   $('mood').style.color=`hsl(${L(150*(1-m))} 60% 60%)`;
 }
 
+// colour a level the same way the meter does: green under, yellow close or in leeway, red past the warning point
+const lvlState=v=> v>=S.thr+S.lee? 'over' : v>=S.thr-S.near? 'near' : 'ok';
 function stats(){
-  if(!st.n) return;
-  $('sAvg').textContent=Math.round(10*Math.log10(st.sumP/st.n));
-  $('sPeak').textContent=Math.round(st.max);
-  $('sWarn').textContent=st.warn;
-  $('sPct').textContent=(st.ms? Math.round(st.overMs/st.ms*100):0)+'%';
+  const live=running;
+  $('sTime').classList.toggle('live',live);
+  if(!st.n){ $('sTime').textContent=live?'Listening':'Not started'; return; }
+  const avg=10*Math.log10(st.sumP/st.n), pk=st.max, pc=st.ms? Math.round(st.overMs/st.ms*100):0;
+  $('sAvg').textContent=Math.round(avg); $('mAvg').style.width=pct(avg)+'%'; $('tAvg').dataset.s=lvlState(avg);
+  $('sPeak').textContent=Math.round(pk); $('mPeak').style.width=pct(pk)+'%'; $('tPeak').dataset.s=lvlState(pk);
+  $('sWarn').textContent=st.warn; $('tWarn').dataset.s=st.warn? (st.warn>3?'over':'near') : 'ok';
+  $('nWarn').textContent=st.warn? 'Past the leeway' : 'None yet';
+  $('sPct').textContent=pc+'%'; $('mPct').style.width=Math.max(pc,pc?3:0)+'%'; $('tPct').dataset.s=pc>=10?'over':pc>0?'near':'ok';
   const m=Math.floor((Date.now()-st.start)/60000);
-  $('sTime').textContent=`Listening for ${m<60? m+' min' : Math.floor(m/60)+' hr '+(m%60)+' min'}`;
+  $('sTime').textContent=`${live?'Listening':'Paused'} · ${m<60? m+' min' : Math.floor(m/60)+' hr '+(m%60)+' min'}`;
 }
-$('resetBtn').onclick=()=>{ Object.assign(st,{n:0,sumP:0,max:-Infinity,warn:0,overMs:0,ms:0,start:Date.now()}); ['sAvg','sPeak'].forEach(i=>$(i).textContent='--'); $('sWarn').textContent='0'; $('sPct').textContent='0%'; };
+$('resetBtn').onclick=()=>{
+  Object.assign(st,{n:0,sumP:0,max:-Infinity,warn:0,overMs:0,ms:0,start:Date.now()});
+  ['sAvg','sPeak'].forEach(i=>$(i).textContent='--'); $('sWarn').textContent='0'; $('sPct').textContent='0%'; $('nWarn').textContent='None yet';
+  ['mAvg','mPeak','mPct'].forEach(i=>$(i).style.width='0'); ['tAvg','tPeak','tWarn','tPct'].forEach(i=>delete $(i).dataset.s);
+  stats();
+};
 
 // ---------- wake lock ----------
 let wl=null;
