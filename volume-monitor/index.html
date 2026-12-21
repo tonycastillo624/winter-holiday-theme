@@ -47,7 +47,7 @@ h2{font-size:17px;margin:0 0 8px}
 #big small{font-size:.28em;font-weight:600;color:var(--dim);letter-spacing:0;margin-left:6px}
 #sub{display:flex;gap:16px;flex-wrap:wrap;color:var(--dim);font-size:14px}
 #sub b{color:var(--ink);font-variant-numeric:tabular-nums}
-#bar{position:relative;height:28px;border-radius:14px;background:#140f0d;margin:14px 0 4px;overflow:hidden}
+#bar{position:relative;height:28px;border-radius:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 22%,#140f0d),color-mix(in srgb,var(--near) 22%,#140f0d) 70%,color-mix(in srgb,var(--over) 30%,#140f0d));margin:14px 0 4px;overflow:hidden}
 #fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--state);border-radius:14px;transition:background .2s}
 #peakmark{position:absolute;top:0;bottom:0;width:3px;background:var(--ink);opacity:.6;left:0}
 #thmark{position:absolute;top:-4px;bottom:-4px;width:4px;background:var(--over);left:50%;border-radius:2px}
@@ -109,9 +109,9 @@ body.dim main > :not(#stage){opacity:.35}
   <div id="stage">
     <div id="status">Ready</div>
     <div id="big"><span id="db">--</span><small>dB</small></div>
-    <div id="sub"><span>Limit <b id="thrShow">50</b></span><span>Peak <b id="peakShow">--</b></span><span>Room <b id="roomShow">--</b></span></div>
+    <div id="sub"><span>Limit <b id="thrShow">28</b></span><span>Peak <b id="peakShow">--</b></span><span>Room <b id="roomShow">--</b></span></div>
     <div id="bar"><div id="fill"></div><div id="peakmark"></div><div id="thmark" title="Your limit"></div></div>
-    <div id="scale"><span>30</span><span>45</span><span>60</span><span>75</span><span>90</span></div>
+    <div id="scale"><span>15 · Perfect</span><span>Too loud · 32</span></div>
     <canvas id="chart" aria-label="Loudness over the last minute"></canvas>
     <div class="small" style="margin-top:4px">Last 60 seconds. The red line is your limit.</div>
     <div id="startwrap">
@@ -123,8 +123,8 @@ body.dim main > :not(#stage){opacity:.35}
   <section class="card">
     <h2>Loudness limit</h2>
     <div class="thr">
-      <input type="range" id="thr" min="30" max="90" step="1" value="50" aria-label="Loudness limit in decibels">
-      <output id="thrOut">50</output>
+      <input type="range" id="thr" min="15" max="32" step="1" value="28" aria-label="Loudness limit in decibels">
+      <output id="thrOut">28</output>
     </div>
     <div class="small">You get a warning when you stay above this level. Pick a preset or drag the slider.</div>
     <div class="presets" id="presets"></div>
@@ -150,7 +150,7 @@ body.dim main > :not(#stage){opacity:.35}
       <label class="opt">Warn after over for
         <select id="optHold"><option value="300">0.3 sec</option><option value="700" selected>0.7 sec</option><option value="1500">1.5 sec</option><option value="3000">3 sec</option></select></label>
       <label class="opt">"Getting close" zone
-        <select id="optNear"><option value="2">2 dB under</option><option value="4" selected>4 dB under</option><option value="6">6 dB under</option></select></label>
+        <select id="optNear"><option value="1">1 dB under</option><option value="2" selected>2 dB under</option><option value="3">3 dB under</option><option value="4">4 dB under</option></select></label>
       <label class="opt">Dim everything but the meter <input type="checkbox" id="optDim"></label>
       <label class="opt">Keep screen awake <input type="checkbox" id="optWake" checked></label>
       <label class="opt">Microphone adjustment (dB)
@@ -179,18 +179,21 @@ body.dim main > :not(#stage){opacity:.35}
 {
 const $ = id => document.getElementById(id);
 const PRESETS = [
-  {n:'Voice writing (mask)', d:'Strict, near silent', v:42},
-  {n:'Quiet courtroom', d:'Soft voice', v:48},
-  {n:'Deposition room', d:'Small, close quarters', v:52},
-  {n:'Conference room', d:'Normal low voice', v:58},
-  {n:'Busy hearing', d:'Noisy room', v:64},
+  {n:'Perfect', d:'Barely a whisper', v:18},
+  {n:'Very quiet', d:'Strictest working limit', v:22},
+  {n:'Quiet', d:'Soft voice writing', v:25},
+  {n:'Safe limit', d:'Stays clear of 30', v:28},
+  {n:'Absolute max', d:'Warns at 30', v:30},
 ];
 const KEY = 'vm-settings-v1';
-const S = Object.assign({thr:50, cal:100, flash:true, vibe:true, beep:false, hold:700, near:4, dim:false, wake:true, room:null}, load());
+const S = Object.assign({thr:28, cal:100, flash:true, vibe:true, beep:false, hold:700, near:2, dim:false, wake:true, room:null}, load());
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{} }catch(e){ return {} } }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){} }
 
-const MIN=30, MAX=90;
+const MIN=15, MAX=32;
+// settings saved by the older 30-90 version: bring them into the new range
+if(!(S.thr>=MIN&&S.thr<=MAX)) S.thr=28;
+if(![1,2,3,4].includes(S.near)) S.near=2;
 const pct = v => Math.max(0, Math.min(100, (v-MIN)/(MAX-MIN)*100));
 
 // ---------- audio ----------
@@ -223,7 +226,7 @@ function read(){
   an.getFloatTimeDomainData(buf);
   let s=0; for(let i=0;i<buf.length;i++) s+=buf[i]*buf[i];
   const rms=Math.sqrt(s/buf.length);
-  return Math.max(20, 20*Math.log10(rms+1e-9) + S.cal); // no phone mic reads below ~20 dB
+  return Math.max(5, 20*Math.log10(rms+1e-9) + S.cal); // floor for a silent or muted mic
 }
 
 let lastT=0, lastUi=0, lastHist=0;
@@ -275,7 +278,7 @@ function drawChart(){
   cx.setTransform(r,0,0,r,0,0); cx.clearRect(0,0,w,h);
   const y=v=>h - Math.max(0,Math.min(1,(v-MIN)/(MAX-MIN)))*h;
   cx.strokeStyle='#3a2f28'; cx.lineWidth=1;
-  for(const g of [45,60,75]){ cx.beginPath(); cx.moveTo(0,y(g)); cx.lineTo(w,y(g)); cx.stroke(); }
+  for(const g of [20,25,30]){ cx.beginPath(); cx.moveTo(0,y(g)); cx.lineTo(w,y(g)); cx.stroke(); }
   if(S.room!=null){ cx.fillStyle='rgba(184,169,156,.12)'; cx.fillRect(0,y(S.room),w,h-y(S.room)); }
   const now=performance.now();
   if(hist.length>1){
