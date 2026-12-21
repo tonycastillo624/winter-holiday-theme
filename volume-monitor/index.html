@@ -87,6 +87,15 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .prog{height:10px;border-radius:5px;background:#140f0d;overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--brass)}
 .choice{display:block;width:100%;text-align:left;padding:14px 16px;margin:8px 0;line-height:1.35}
 .choice b{font-size:18px}
+.choice em{font-style:normal;font-size:12px;font-weight:700;background:var(--brass);color:#1b1512;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:2px}
+.roomcard{background:var(--panel);border-radius:16px;padding:16px;margin:8px 0 14px;border-left:6px solid var(--rc)}
+.roomcard h3{margin:0;font-size:22px;color:var(--rc)}
+.zones{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:14px 0 4px}
+.zones span{height:14px;border-radius:4px;background:var(--line)}
+.zones span.on{background:var(--rc)}
+.zones i{position:absolute;top:-5px;width:4px;height:24px;border-radius:2px;background:var(--ink)}
+.zlab{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;font-size:12px;color:var(--dim)}
+.roomcard ul{margin:10px 0 0;padding-left:18px}.roomcard li{margin:4px 0}
 .passage{background:#140f0d;border-radius:12px;padding:12px 14px;font-style:italic;color:var(--dim)}
 .nav{display:flex;gap:8px;justify-content:space-between;margin-top:18px}
 
@@ -332,7 +341,7 @@ $('optCal').value=S.cal; $('optCal').onchange=e=>{ const v=+e.target.value; if(v
 function applyOpts(){
   document.body.classList.toggle('dim', S.dim);
   if(running){ S.wake? wake() : releaseWake(); }
-  $('roomShow').textContent = S.room==null? '--' : Math.round(S.room);
+  $('roomShow').textContent = S.room==null? '--' : Math.round(S.room)+' · '+roomInfo(S.room).short;
 }
 if(!('vibrate' in navigator)) $('optVibe').closest('label').hidden=true;
 
@@ -354,6 +363,39 @@ $('runBtn').onclick=()=>{ running? stopAudio() : begin(); };
 let wizMeasure=null;
 const W={step:0, room:null, voice:null, voiceHi:null};
 const PASSAGE='"Please state your full name for the record. And where were you on the evening of March the fourth? Thank you. Let the record reflect that the witness has identified the exhibit."';
+// Room types on the 15-32 scale. Edges: 18, 24, 29.
+const ROOMS=[
+  {max:18, name:'Very quiet room', short:'Very quiet', c:'#7fc8f8', pts:[
+    'Even soft speech can carry here, and people notice small sounds.',
+    'Your limit matters most in a room like this, so the stricter limit is a good choice.',
+    'The meter hears your voice clearly, so warnings will be accurate.']},
+  {max:24, name:'Quiet room', short:'Quiet', c:'#3fb6a8', pts:[
+    'Typical of a quiet courtroom or deposition room.',
+    'Soft voice writing should go unnoticed, but a raised voice will stand out.',
+    'The meter hears your voice clearly, so warnings will be accurate.']},
+  {max:29, name:'Moderately loud room', short:'Moderate', c:'#e8b341', pts:[
+    'Background noise, like air handling, movement or quiet talk, helps cover your voice, so you have a little more leeway.',
+    'The meter also hears the room, so it reads higher even while you are silent.',
+    'Run setup again if the noise changes, for example when the air turns off.']},
+  {max:Infinity, name:'Loud room', short:'Loud', c:'#e5484d', pts:[
+    'The room by itself is close to or over your limit, so the meter cannot tell your voice from the room.',
+    'You may get warnings while you are silent. "Warn when I get louder than normal" works best here, since it is based on your voice.',
+    'Your voice is well covered by the noise, so others are less likely to hear you.',
+    'If the room does not seem this loud, lower the Microphone adjustment in Warnings and display.']},
+];
+const roomInfo=v=>ROOMS.find(r=>v<r.max);
+function roomCard(v){
+  const r=roomInfo(v), i=ROOMS.indexOf(r);
+  // marker sits inside its own zone, zones drawn equal width
+  const lo=i?ROOMS[i-1].max:12, hi=r.max===Infinity?36:r.max;
+  const pos=(i+Math.max(.05,Math.min(.95,(v-lo)/(hi-lo))))*25;
+  return `<div class="roomcard" style="--rc:${r.c}">
+    <div class="small">Room measured at ${Math.round(v)} dB</div>
+    <h3>${r.name}</h3>
+    <div class="zones">${ROOMS.map((_,k)=>`<span class="${k===i?'on':''}"></span>`).join('')}<i style="left:calc(${pos}% - 2px)"></i></div>
+    <div class="zlab"><span>Very quiet</span><span>Quiet</span><span>Moderate</span><span>Loud</span></div>
+    <ul>${r.pts.map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
+}
 const STEPS=[
   ()=>`<h2 id="wizTitle">Set up for this room</h2>
     <p>This takes about a minute. The app listens to the room, then to your voice, and suggests a limit that fits both.</p>
@@ -364,20 +406,25 @@ const STEPS=[
     </ol>
     <div class="nav"><button class="ghost" data-a="close">Cancel</button><button class="primary" data-a="next">Begin</button></div>`,
   ()=>measureStep('Step 1: Room noise','Stay quiet for a few seconds while the app listens to the room by itself.', 'Listening to the room', 'room', 8000),
-  ()=>measureStep('Step 2: Your voice','Read this aloud the way you normally would while reporting. If you use a mask, speak into it as usual.', 'Listening to your voice', 'voice', 12000, true),
+  ()=>`<p class="small">Room measured: <b>${Math.round(W.room)} dB, ${roomInfo(W.room).short.toLowerCase()}</b></p>`+measureStep('Step 2: Your voice','Read this aloud the way you normally would while reporting. If you use a mask, speak into it as usual.', 'Listening to your voice', 'voice', 12000, true),
   ()=>{
     const room=W.room, voice=W.voice, hi=W.voiceHi;
     const clamp=v=>Math.round(Math.max(MIN,Math.min(MAX,v)));
     const normal=clamp(hi+3), quiet=clamp(room+5);
     const gap=voice-room;
-    const advice = gap<3 ? `Your voice barely rose above the room noise (${gap.toFixed(0)} dB). From where the phone sits, you are very hard to hear: well done.`
+    const loud=roomInfo(room).max===Infinity;
+    const advice = loud ? `The room is loud enough to cover most of your voice${gap>=3?`, though your voice still came through ${gap.toFixed(0)} dB above it`:''}.`
+      : gap<3 ? `Your voice barely rose above the room noise (${gap.toFixed(0)} dB). From where the phone sits, you are very hard to hear: well done.`
       : gap<10 ? `Your voice came through ${gap.toFixed(0)} dB above the room. People nearby can probably hear you faintly.`
       : `Your voice came through ${gap.toFixed(0)} dB above the room, so people nearby can likely hear you. Consider the stricter limit, or move the phone further away if it's closer than the nearest person.`;
-    return `<h2 id="wizTitle">Pick your limit</h2>
+    const rec=loud||normal<=quiet? 'normal':'quiet';
+    const tag=k=>k===rec&&normal!==quiet?'<em>Suggested</em>':'';
+    return `<h2 id="wizTitle">Your room and your limit</h2>
+    ${roomCard(room)}
     <div class="stats"><div><b>${Math.round(room)}</b><span>Room</span></div><div><b>${Math.round(voice)}</b><span>Your voice</span></div><div><b>${Math.round(hi)}</b><span>Your louder moments</span></div><div><b>${gap>0?'+':''}${Math.round(gap)}</b><span>Voice over room</span></div></div>
     <p>${advice}</p>
-    <button class="choice" data-a="pick" data-v="${normal}"><b>Warn when I get louder than normal · ${normal} dB</b><br><span class="small">Your normal voice is fine; it warns when you raise it.</span></button>
-    <button class="choice" data-a="pick" data-v="${quiet}"><b>Keep me below the room noise · ${quiet} dB</b><br><span class="small">Strict. It warns whenever you're louder than the room around you.</span></button>
+    <button class="choice" data-a="pick" data-v="${normal}"><b>Warn when I get louder than normal · ${normal} dB</b>${tag('normal')}<br><span class="small">Your normal voice is fine; it warns when you raise it.</span></button>
+    ${normal===quiet?'':`<button class="choice" data-a="pick" data-v="${quiet}"><b>Keep me below the room noise · ${quiet} dB</b>${tag('quiet')}<br><span class="small">Strict. It warns whenever you're louder than the room around you.</span></button>`}
     <div class="nav"><button class="ghost" data-a="redo">Measure again</button><button class="ghost" data-a="close">Keep my current limit</button></div>`;
   },
 ];
