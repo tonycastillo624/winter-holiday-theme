@@ -53,6 +53,8 @@ section{background:var(--panel);border-radius:22px;padding:22px}
 #fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--state);border-radius:11px}
 #peakmark{position:absolute;top:0;bottom:0;width:3px;background:var(--ink);opacity:.55;left:0}
 #thmark{position:absolute;top:0;bottom:0;width:4px;background:var(--over);left:50%}
+#leezone{position:absolute;top:0;bottom:0;left:50%;width:0;background:repeating-linear-gradient(135deg,rgba(232,179,65,.55) 0 4px,transparent 4px 8px)}
+#leeNote{margin:14px 0 0}
 #scale{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
 #face{display:block;width:min(230px,62vw);height:auto;margin:22px auto 0;overflow:visible}
 #mood{text-align:center;margin-top:4px;font-weight:600}
@@ -170,7 +172,7 @@ body.dim main > :not(#stage):not(header){opacity:.3}
     <div id="status">Ready</div>
     <div id="big"><span id="db">--</span><small>dB</small></div>
     <div id="sub"><span>Limit <b id="thrShow">40</b></span><span>Peak <b id="peakShow">--</b></span></div>
-    <div id="bar"><div id="fill"></div><div id="peakmark"></div><div id="thmark" title="Your limit"></div></div>
+    <div id="bar"><div id="fill"></div><div id="peakmark"></div><div id="leezone" title="Leeway"></div><div id="thmark" title="Your limit"></div></div>
     <div id="scale"><span>20 · Silent room</span><span>Loud talking · 70</span></div>
     <svg id="face" viewBox="0 0 220 220" role="img" aria-label="Hall monitor face: calm and green when you are quiet, red and angry when you are too loud">
       <g id="faceG">
@@ -211,6 +213,7 @@ body.dim main > :not(#stage):not(header){opacity:.3}
     <div class="head"><h2>Loudness limit</h2><div class="thrnum"><span id="thrOut">40</span><small>dB</small></div></div>
     <input type="range" id="thr" min="20" max="70" step="1" value="40" aria-label="Loudness limit in decibels">
     <div id="presets"></div>
+    <p class="small" id="leeNote"></p>
   </section>
 
   <section>
@@ -231,6 +234,8 @@ body.dim main > :not(#stage):not(header){opacity:.3}
     <label class="opt">Beep (use with earbuds) <input type="checkbox" id="optBeep"></label>
     <label class="opt">Warn after over for
       <select id="optHold"><option value="300">0.3 sec</option><option value="700" selected>0.7 sec</option><option value="1500">1.5 sec</option><option value="3000">3 sec</option></select></label>
+    <label class="opt">Leeway over the limit
+      <select id="optLee"><option value="0">None</option><option value="1">1 dB</option><option value="2">2 dB</option><option value="3" selected>3 dB</option><option value="4">4 dB</option><option value="5">5 dB</option><option value="6">6 dB</option></select></label>
     <label class="opt">"Getting close" starts
       <select id="optNear"><option value="1">1 dB under</option><option value="2" selected>2 dB under</option><option value="3">3 dB under</option><option value="4">4 dB under</option></select></label>
     <label class="opt">Show the monitor's mood in words <input type="checkbox" id="optMood"></label>
@@ -288,7 +293,7 @@ const ROOMS=[
 const roomInfo=v=>ROOMS.find(r=>v<r.max);
 
 const KEY = 'vm-settings-v1';
-const S = Object.assign({thr:40, cal:110, flash:true, vibe:true, beep:false, hold:700, near:2, dim:false, wake:true, moodText:false, room:null, roomAt:null}, load());
+const S = Object.assign({thr:40, cal:110, flash:true, vibe:true, beep:false, hold:700, near:2, lee:3, dim:false, wake:true, moodText:false, room:null, roomAt:null}, load());
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{} }catch(e){ return {} } }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){} }
 
@@ -302,13 +307,14 @@ const pct = v => Math.max(0, Math.min(100, (v-MIN)/(MAX-MIN)*100));
 
 // ---------- audio ----------
 let ctx, an, buf, stream, running=false, level=null, peak=-Infinity, peakT=0;
-let overSince=0, alarmOn=false, lastAlarm=0, wizMeasure=null;
+let micProc=false, overSince=0, alarmOn=false, lastAlarm=0, wizMeasure=null;
 const st = {n:0, sumP:0, max:-Infinity, warn:0, overMs:0, ms:0, start:0};
 
 async function startAudio(){
   stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
   ctx = new (window.AudioContext||window.webkitAudioContext)();
   if (ctx.state==='suspended') await ctx.resume();
+  try{ const t=stream.getAudioTracks()[0].getSettings?.()||{}; micProc = t.autoGainControl===true || t.noiseSuppression===true; }catch(e){}
   const src = ctx.createMediaStreamSource(stream);
   const hp = ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=80; // cut table bumps and rumble
   an = ctx.createAnalyser(); an.fftSize=2048; buf = new Float32Array(an.fftSize);
@@ -346,13 +352,14 @@ function loop(){
 
   // session stats (power-average)
   st.n++; st.sumP+=Math.pow(10,level/10); st.max=Math.max(st.max,level); st.ms+=dt;
-  const over = level>=S.thr;
-  if(over){ st.overMs+=dt; if(!overSince) overSince=now; }
+  // leeway: short jumps of up to S.lee dB over the limit (moving, papers, a bump) don't warn
+  const warnAt = S.thr + S.lee, over = level>=warnAt;
+  if(over){ if(!wizMeasure) st.overMs+=dt; if(!overSince) overSince=now; }
   else overSince=0;
-  if(over && now-overSince>=S.hold){ if(!alarmOn){ alarmOn=true; st.warn++; if(!wizMeasure) alarm(); } else if(now-lastAlarm>2500 && !wizMeasure) alarm(); }
-  if(!over && level<S.thr-1) alarmOn=false;
+  if(over && now-overSince>=S.hold){ if(!alarmOn){ alarmOn=true; if(!wizMeasure){ st.warn++; alarm(); } } else if(now-lastAlarm>2500 && !wizMeasure) alarm(); }
+  if(!over && level<warnAt-1) alarmOn=false;
 
-  setState(alarmOn? 'over' : level>=S.thr-S.near? 'near' : 'ok');
+  setState(alarmOn? 'over' : level>=S.thr && S.lee? 'lee' : level>=S.thr-S.near? 'near' : 'ok');
   $('fill').style.width=pct(level)+'%';
   $('peakmark').style.left=`calc(${pct(peak)}% - 2px)`;
   face(level);
@@ -361,7 +368,7 @@ function loop(){
 let curState='';
 function setState(s){
   if(s===curState) return; curState=s;
-  const map={ok:['var(--ok)','Good, under your limit'], near:['var(--near)','Getting close'], over:['var(--over)','Too loud, bring it down'], paused:['var(--dim)','Paused']};
+  const map={ok:['var(--ok)','Good, under your limit'], near:['var(--near)','Getting close'], lee:['var(--near)','Over your limit, within leeway'], over:['var(--over)','Too loud, bring it down'], paused:['var(--dim)','Paused']};
   document.documentElement.style.setProperty('--state', map[s][0]);
   $('status').textContent=map[s][1];
   $('stage').classList.toggle('alarm', s==='over');
@@ -379,7 +386,8 @@ function alarm(){
 const MOODS=['Calm','Keeping an eye on you','Getting irritated','Annoyed','Very annoyed','Angry'];
 let mood=-1;
 function face(v){
-  const m=Math.max(0,Math.min(1,(v-(S.thr-8))/8));
+  // full anger only once a warning is actually on
+  const m=Math.max(0,Math.min(curState==='over'? 1 : .9,(v-(S.thr-8))/(8+S.lee)));
   const key=m>=1? 101 : Math.min(99,Math.round(m*100)); if(key===mood) return; mood=key; // redraw only on a visible change
   const L=x=>x.toFixed(1);
   $('fHead').setAttribute('fill',`hsl(${L(150*(1-m))} ${L(48+14*m)}% ${L(46+4*Math.sin(m*Math.PI))}%)`);
@@ -421,6 +429,10 @@ function setThr(v){
   S.thr=Math.round(v); save();
   $('thr').value=S.thr; $('thrOut').textContent=S.thr; $('thrShow').textContent=S.thr;
   $('thmark').style.left=`calc(${pct(S.thr)}% - 2px)`;
+  $('leezone').style.left=pct(S.thr)+'%'; $('leezone').style.width=(pct(S.thr+S.lee)-pct(S.thr))+'%';
+  $('leeNote').textContent = S.lee
+    ? `Includes ${S.lee} dB of leeway for sudden sounds: shifting in your chair, moving papers or bumping the table can make the reading jump for a moment. You're only warned when you go more than ${S.lee} dB over your limit, which is ${S.thr+S.lee} dB.`
+    : 'No leeway: you are warned as soon as you go over your limit.';
   document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.v===S.thr));
   face(level??MIN);
 }
@@ -451,6 +463,7 @@ function renderRoom(){
 const opts={optFlash:'flash',optVibe:'vibe',optBeep:'beep',optDim:'dim',optWake:'wake',optMood:'moodText'};
 for(const [id,k] of Object.entries(opts)){ $(id).checked=S[k]; $(id).onchange=e=>{ S[k]=e.target.checked; save(); applyOpts(); }; }
 $('optHold').value=S.hold; $('optHold').onchange=e=>{S.hold=+e.target.value; save();};
+$('optLee').value=S.lee; $('optLee').onchange=e=>{S.lee=+e.target.value; save(); setThr(S.thr);};
 $('optNear').value=S.near; $('optNear').onchange=e=>{S.near=+e.target.value; save();};
 $('optCal').value=S.cal; $('optCal').onchange=e=>{ const v=+e.target.value; if(v>=40&&v<=140){ S.cal=v; save(); } else e.target.value=S.cal; };
 function applyOpts(){
@@ -524,7 +537,7 @@ const STEPS=[
     <p id="micErr" class="err" hidden></p>
     <button class="btn" data-a="${running?'next':'mic'}">${running?"I'm ready":'Allow microphone and start'}</button>
     <div class="alt"><button class="link" data-a="skip">${S.room!=null? `Skip: use my last room (${roomInfo(S.room).short.toLowerCase()})` : 'Skip setup for now'}</button></div>`,
-  ()=>measureStep(1,'Stay quiet','The app listens to the room by itself for 8 seconds.','room',8000),
+  ()=>measureStep(1,'Stay quiet','The app listens to the room by itself for 10 seconds.','room',10000),
   ()=>measureStep(2,'Read this aloud',`Use the voice you normally report in. The room measured <b>${Math.round(W.room)} dB, ${roomInfo(W.room).short.toLowerCase()}</b>.`,'voice',12000,true),
   ()=>{
     const room=W.room, voice=W.voice, hi=W.voiceHi;
@@ -542,6 +555,7 @@ const STEPS=[
     const list=normal===quiet? [choices.find(c=>c.k==='normal')] : choices;
     if(W.pick==null || !list.some(c=>c.v===W.pick)) W.pick=list.find(c=>c.k===rec)?.v ?? list[0].v;
     return top(3)+`<h2 id="wizTitle">Your room</h2>
+    ${micProc? `<p class="err">Your phone kept its automatic microphone volume or noise reduction on, so loud and quiet rooms can read alike. If this result doesn't match the room, raise the Microphone adjustment in Settings or check against a sound meter.</p>`:''}
     ${roomHero(room)}
     <h3 class="wsec">Your voice</h3>
     <div class="wstats"><div><b>${Math.round(room)}</b><span>Room</span></div><div><b>${Math.round(voice)}</b><span>Your voice</span></div><div><b>${gap>0?'+':''}${Math.round(gap)}</b><span>Difference</span></div></div>
@@ -591,7 +605,7 @@ $('wizBody').onclick=async e=>{
       if(el>=dur){
         wizMeasure=null; vals.sort((x,y)=>x-y);
         const q=p=>vals[Math.min(vals.length-1,Math.floor(p*vals.length))];
-        if(k==='room') W.room=q(.5);
+        if(k==='room') W.room=10*Math.log10(vals.reduce((a,v)=>a+10**(v/10),0)/vals.length); // energy average, like a sound meter's Leq
         else {
           // ignore the pauses between words: keep moments clearly above the room
           const sp=vals.filter(v=>W.room==null||v>W.room+2), src=sp.length>vals.length*.15? sp : vals;
