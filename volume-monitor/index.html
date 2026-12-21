@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Volume Monitor</title>
-<meta name="description" content="A voice volume meter for court reporters: shows your loudness in decibels, warns when you go over a threshold you set, and helps you set up for the room.">
+<meta name="description" content="A voice volume meter for court reporters: shows your loudness in decibels, warns when you go over a limit you set, and checks the room to suggest the right limit.">
 <meta name="theme-color" content="#1b1512">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,93 +15,136 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{
-  --bg:#1b1512;--panel:#261e19;--line:#3a2f28;--ink:#f4ede6;--dim:#b8a99c;
-  --ok:#3fb6a8;--near:#e8b341;--over:#e5484d;--brass:#c9a46a;
+  --bg:#1b1512;--panel:#251d18;--deep:#140f0d;--line:#3a2f28;--ink:#f4ede6;--dim:#b3a397;
+  --ok:#3fb6a8;--near:#e8b341;--over:#e5484d;--brass:#d2ad70;
+  --paper:#f3ece2;--paper2:#e7ddcf;--pink:#1b1512;--pdim:#6b5d52;
   --state:var(--ok);
 }
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
-button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 16px;cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
-button.primary{background:var(--brass);color:#1b1512;border-color:var(--brass);font-weight:700}
-button.ghost{background:transparent}
-button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-main{max-width:640px;margin:0 auto;padding:12px 16px 32px}
-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 10px}
-h1{font-size:20px;margin:0;letter-spacing:.01em;white-space:nowrap}
-header button{padding:0 12px;font-size:15px}
-h2{font-size:17px;margin:0 0 8px}
-.small{font-size:13px;color:var(--dim)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{min-height:44px;border-radius:12px;border:0;background:var(--panel);padding:0 18px;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.link{background:none;padding:0 4px;color:var(--dim);font-weight:500;text-decoration:underline;text-underline-offset:3px}
+main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) max(20px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 40px) max(20px,env(safe-area-inset-left));display:grid;gap:20px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:22px;margin:0;white-space:nowrap}
+h2{font-size:18px;margin:0}
+.small{font-size:14px;color:var(--dim)}
+section{background:var(--panel);border-radius:22px;padding:22px}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
 
 /* meter */
-#stage{position:relative;border-radius:20px;background:var(--panel);border:3px solid var(--state);padding:18px 16px 14px;transition:border-color .2s,box-shadow .2s}
-#stage.alarm{box-shadow:0 0 0 6px color-mix(in srgb,var(--over) 45%,transparent)}
-#status{font-weight:700;font-size:15px;color:var(--state);display:flex;align-items:center;gap:8px}
-#status::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--state)}
-#big{font-size:clamp(72px,26vw,132px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin:6px 0 2px}
-#big small{font-size:.28em;font-weight:600;color:var(--dim);letter-spacing:0;margin-left:6px}
-#sub{display:flex;gap:16px;flex-wrap:wrap;color:var(--dim);font-size:14px}
+#stage{border:3px solid var(--state);transition:border-color .2s,box-shadow .2s;position:relative}
+#stage.alarm{box-shadow:0 0 0 6px color-mix(in srgb,var(--over) 40%,transparent)}
+#status{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--state)}
+#status::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--state)}
+#big{font-size:clamp(88px,30vw,140px);line-height:.95;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.04em;margin:10px 0 4px}
+#big small{font-size:.24em;font-weight:600;color:var(--dim);letter-spacing:0;margin-left:8px}
+#sub{display:flex;gap:20px;color:var(--dim);font-size:15px}
 #sub b{color:var(--ink);font-variant-numeric:tabular-nums}
-#bar{position:relative;height:28px;border-radius:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 22%,#140f0d),color-mix(in srgb,var(--near) 22%,#140f0d) 70%,color-mix(in srgb,var(--over) 30%,#140f0d));margin:14px 0 4px;overflow:hidden}
-#fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--state);border-radius:14px;transition:background .2s}
-#peakmark{position:absolute;top:0;bottom:0;width:3px;background:var(--ink);opacity:.6;left:0}
-#thmark{position:absolute;top:-4px;bottom:-4px;width:4px;background:var(--over);left:50%;border-radius:2px}
-#scale{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
-#chart{display:block;width:100%;height:120px;margin-top:12px;border-radius:12px;background:#140f0d}
-#startwrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:color-mix(in srgb,var(--panel) 94%,transparent);border-radius:17px;text-align:center;padding:20px}
+#bar{position:relative;height:22px;border-radius:11px;margin:20px 0 8px;overflow:hidden;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 20%,var(--deep)),color-mix(in srgb,var(--near) 20%,var(--deep)) 70%,color-mix(in srgb,var(--over) 28%,var(--deep)))}
+#fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--state);border-radius:11px}
+#peakmark{position:absolute;top:0;bottom:0;width:3px;background:var(--ink);opacity:.55;left:0}
+#thmark{position:absolute;top:0;bottom:0;width:4px;background:var(--over);left:50%}
+#scale{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
+#chart{display:block;width:100%;height:96px;margin-top:18px;border-radius:12px;background:var(--deep)}
+#startwrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--panel);border-radius:19px;text-align:center;padding:24px}
 #startwrap[hidden]{display:none}
-#startwrap button{min-height:56px;font-size:18px;padding:0 28px}
+#startBtn{min-height:60px;font-size:19px;padding:0 32px;background:var(--brass);color:var(--pink)}
 
-/* controls */
-section.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
-.thr{display:flex;align-items:center;gap:10px}
-.thr output{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;width:4.2ch;text-align:right}
-input[type=range]{flex:1;height:44px;accent-color:var(--over)}
-.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
-.presets button{text-align:left;padding:8px 12px;line-height:1.25}
-.presets button span{display:block;font-size:12px;opacity:.75}
+/* room band: stands out from the dark panels */
+#roomBand{background:var(--rc,var(--brass));color:#fff;padding:24px 22px}
+#roomBand.none{--rc:var(--brass);color:var(--pink)}
+#roomBand .eyebrow{font-size:14px;font-weight:600;opacity:.85}
+#roomBand h2{font-size:30px;line-height:1.1;margin:4px 0 6px}
+#roomBand p{margin:0 0 16px;font-size:15px;opacity:.92}
+#roomBand button{width:100%;min-height:52px;font-size:17px;background:var(--pink);color:#fff}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0 14px}
+.mini span{height:6px;border-radius:3px;background:rgba(255,255,255,.3)}.mini span.on{background:#fff}
+
+/* limit */
+.thrnum{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.thrnum small{font-size:15px;color:var(--dim);font-weight:600;margin-left:4px}
+input[type=range]{width:100%;height:44px;accent-color:var(--over);margin:4px 0 10px}
+#presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#presets button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 2px;background:var(--deep);min-height:64px}
+#presets b{font-size:20px;font-variant-numeric:tabular-nums}
+#presets span{font-size:12px;color:var(--dim);font-weight:500;line-height:1.2;text-align:center}
+#presets button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#presets button[aria-pressed=true] span{color:var(--bg)}
+
+/* session */
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
-.stats div{background:#140f0d;border-radius:12px;padding:10px 4px}
-.stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
-.stats span{font-size:12px;color:var(--dim)}
-label.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border-top:1px solid var(--line)}
-label.opt:first-of-type{border-top:0}
-label.opt input[type=checkbox]{width:24px;height:24px;accent-color:var(--brass)}
-label.opt select,label.opt input[type=number]{background:#140f0d;border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 8px;font-size:16px;width:7.5em}
-details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.stats b{display:block;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.2}
+.stats span{font-size:13px;color:var(--dim)}
 
-/* setup wizard */
-#wiz{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+/* settings */
+details{background:var(--panel);border-radius:22px;padding:4px 22px}
+summary{cursor:pointer;min-height:56px;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:18px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:24px;font-weight:400;color:var(--dim)}
+details[open] summary::after{content:"–"}
+label.opt{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;border-top:1px solid var(--line)}
+label.opt input[type=checkbox]{width:24px;height:24px;accent-color:var(--brass);flex:none}
+label.opt select,label.opt input[type=number]{background:var(--deep);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;font-size:16px;width:8em;flex:none}
+details h3{font-size:15px;margin:22px 0 6px;color:var(--dim)}
+details ul{margin:0 0 18px;padding-left:20px;color:var(--dim);font-size:15px}details li{margin:6px 0}
+details .small{margin:4px 0 18px}
+
+/* ---------- setup wizard: light paper sheet so it stands apart ---------- */
+#wiz{position:fixed;inset:0;z-index:10;background:var(--paper);color:var(--pink);overflow:auto}
 #wiz[hidden]{display:none}
-#wiz .inner{max-width:560px;margin:0 auto}
-#wiz h2{font-size:26px;line-height:1.15;margin:8px 0 12px}
-#wiz ol{padding-left:20px}#wiz li{margin:6px 0}
-.steps{display:flex;gap:6px;margin-bottom:8px}.steps i{flex:1;height:5px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--brass)}
-.measure{background:var(--panel);border-radius:16px;padding:18px;margin:16px 0;text-align:center}
-.measure .lvl{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums}
-.prog{height:10px;border-radius:5px;background:#140f0d;overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--brass)}
-.choice{display:block;width:100%;text-align:left;padding:14px 16px;margin:8px 0;line-height:1.35}
-.choice b{font-size:18px}
-.choice em{font-style:normal;font-size:12px;font-weight:700;background:var(--brass);color:#1b1512;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:2px}
-.roomcard{background:var(--panel);border-radius:16px;padding:16px;margin:8px 0 14px;border-left:6px solid var(--rc)}
-.roomcard h3{margin:0;font-size:22px;color:var(--rc)}
-.zones{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:14px 0 4px}
-.zones span{height:14px;border-radius:4px;background:var(--line)}
-.zones span.on{background:var(--rc)}
-.zones i{position:absolute;top:-5px;width:4px;height:24px;border-radius:2px;background:var(--ink)}
-.zlab{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;font-size:12px;color:var(--dim)}
-.roomcard ul{margin:10px 0 0;padding-left:18px}.roomcard li{margin:4px 0}
-.passage{background:#140f0d;border-radius:12px;padding:12px 14px;font-style:italic;color:var(--dim)}
-.nav{display:flex;gap:8px;justify-content:space-between;margin-top:18px}
+#wiz .inner{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) max(22px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 32px) max(22px,env(safe-area-inset-left))}
+.wtop{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+.wtop b{font-size:15px}.wtop span{font-size:14px;color:var(--pdim)}
+.wtop button{background:transparent;color:var(--pink);font-size:28px;font-weight:300;padding:0;width:44px}
+.track{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 26px}
+.track i{height:6px;border-radius:3px;background:var(--paper2)}.track i.on{background:var(--pink)}
+#wiz h2{font-size:34px;line-height:1.08;margin:0 0 12px;letter-spacing:-.01em}
+#wiz p{margin:0 0 16px;font-size:17px;color:#3d332c}
+#wiz .btn{display:block;width:100%;min-height:58px;font-size:18px;border-radius:16px;background:var(--pink);color:var(--paper)}
+#wiz .btn:disabled{opacity:.6}
+#wiz .alt{display:flex;justify-content:center;gap:20px;margin-top:14px}
+#wiz .link{color:var(--pdim);min-height:44px}
+.illus{display:block;width:100%;height:auto;margin:0 0 20px;border-radius:20px;background:var(--paper2)}
+.tips{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:14px}
+.tips li{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;font-size:16px}
+.tips li::before{content:counter(t);counter-increment:t;width:32px;height:32px;border-radius:50%;background:var(--pink);color:var(--paper);display:grid;place-items:center;font-weight:700;font-size:15px}
+.tips{counter-reset:t}
+.ring{position:relative;width:min(240px,70vw);margin:8px auto 24px}
+.ring svg{display:block;width:100%;height:auto;transform:rotate(-90deg)}
+.ring .in{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .lvl{font-size:64px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.ring .in span{font-size:15px;color:var(--pdim);margin-top:4px}
+.passage{background:#fff;border-radius:16px;padding:16px 18px;font-size:17px;line-height:1.55;margin:0 0 20px;color:var(--pink)}
+.hero{background:var(--rc);color:#fff;border-radius:24px;padding:22px;margin-bottom:22px}
+.hero .eyebrow{font-size:14px;opacity:.9}
+.hero h3{font-size:36px;line-height:1.05;margin:4px 0 16px}
+.zones{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.zones span{height:10px;border-radius:5px;background:rgba(255,255,255,.3)}.zones span.on{background:#fff}
+.zones i{position:absolute;top:-6px;width:6px;height:22px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px var(--rc)}
+.zlab{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:13px;opacity:.9;margin-top:8px}
+.hero ul{margin:16px 0 0;padding-left:20px;font-size:16px}.hero li{margin:6px 0}
+.wsec{font-size:20px;margin:0 0 12px}
+.wstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.wstats div{background:#fff;border-radius:16px;padding:14px 8px;text-align:center}
+.wstats b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.wstats span{font-size:13px;color:var(--pdim)}
+.choice{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;color:var(--pink);border:2px solid transparent;border-radius:16px;padding:16px;margin:0 0 10px;min-height:76px;font-weight:400}
+.choice::before{content:"";width:22px;height:22px;border-radius:50%;border:2px solid var(--pdim)}
+.choice[aria-checked=true]{border-color:var(--pink)}
+.choice[aria-checked=true]::before{border:7px solid var(--pink)}
+.choice b{display:block;font-size:17px}
+.choice span{font-size:14px;color:var(--pdim)}
+.choice strong{font-size:26px;font-variant-numeric:tabular-nums}
+.choice em{display:inline-block;font-style:normal;font-size:12px;font-weight:700;background:var(--brass);color:var(--pink);border-radius:6px;padding:1px 7px;margin-top:4px}
 
 body.flash #stage{animation:fl .5s ease-in-out 2}
 @keyframes fl{50%{background:color-mix(in srgb,var(--over) 40%,var(--panel))}}
-body.dim main > :not(#stage){opacity:.35}
+body.dim main > :not(#stage):not(header){opacity:.3}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -109,77 +152,64 @@ body.dim main > :not(#stage){opacity:.35}
 <main>
   <header>
     <h1>Volume Monitor</h1>
-    <div class="row">
-      <button id="setupBtn" class="ghost">Room setup</button>
-      <button id="runBtn" aria-pressed="false">Pause</button>
-    </div>
+    <button id="runBtn" aria-pressed="false" hidden>Pause</button>
   </header>
 
-  <div id="stage">
+  <section id="stage" aria-live="polite">
     <div id="status">Ready</div>
     <div id="big"><span id="db">--</span><small>dB</small></div>
-    <div id="sub"><span>Limit <b id="thrShow">28</b></span><span>Peak <b id="peakShow">--</b></span><span>Room <b id="roomShow">--</b></span></div>
+    <div id="sub"><span>Limit <b id="thrShow">28</b></span><span>Peak <b id="peakShow">--</b></span></div>
     <div id="bar"><div id="fill"></div><div id="peakmark"></div><div id="thmark" title="Your limit"></div></div>
     <div id="scale"><span>15 · Perfect</span><span>Too loud · 32</span></div>
-    <canvas id="chart" aria-label="Loudness over the last minute"></canvas>
-    <div class="small" style="margin-top:4px">Last 60 seconds. The red line is your limit.</div>
+    <canvas id="chart" aria-label="Loudness over the last minute; the dashed red line is your limit"></canvas>
     <div id="startwrap">
-      <button id="startBtn" class="primary">Start listening</button>
+      <button id="startBtn">Start listening</button>
       <div class="small">Your phone will ask to use the microphone. Nothing is recorded or sent anywhere: sound is measured on the phone and thrown away.</div>
     </div>
-  </div>
-
-  <section class="card">
-    <h2>Loudness limit</h2>
-    <div class="thr">
-      <input type="range" id="thr" min="15" max="32" step="1" value="28" aria-label="Loudness limit in decibels">
-      <output id="thrOut">28</output>
-    </div>
-    <div class="small">You get a warning when you stay above this level. Pick a preset or drag the slider.</div>
-    <div class="presets" id="presets"></div>
   </section>
 
-  <section class="card">
-    <div class="row" style="justify-content:space-between"><h2 style="margin:0">This session</h2><button id="resetBtn" class="ghost">Reset</button></div>
-    <div class="stats" style="margin-top:10px">
+  <section id="roomBand" class="none"></section>
+
+  <section>
+    <div class="head"><h2>Loudness limit</h2><div class="thrnum"><span id="thrOut">28</span><small>dB</small></div></div>
+    <input type="range" id="thr" min="15" max="32" step="1" value="28" aria-label="Loudness limit in decibels">
+    <div id="presets"></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>This session</h2><button id="resetBtn" class="link">Reset</button></div>
+    <div class="stats">
       <div><b id="sAvg">--</b><span>Average</span></div>
       <div><b id="sPeak">--</b><span>Loudest</span></div>
       <div><b id="sWarn">0</b><span>Warnings</span></div>
       <div><b id="sPct">0%</b><span>Time over</span></div>
     </div>
-    <div class="small" style="margin-top:8px" id="sTime">Not started</div>
+    <div class="small" style="margin-top:14px" id="sTime">Not started</div>
   </section>
 
-  <section class="card">
-    <details>
-      <summary>Warnings and display</summary>
-      <label class="opt">Flash the screen <input type="checkbox" id="optFlash" checked></label>
-      <label class="opt">Vibrate (Android) <input type="checkbox" id="optVibe" checked></label>
-      <label class="opt">Beep (use with earbuds) <input type="checkbox" id="optBeep"></label>
-      <label class="opt">Warn after over for
-        <select id="optHold"><option value="300">0.3 sec</option><option value="700" selected>0.7 sec</option><option value="1500">1.5 sec</option><option value="3000">3 sec</option></select></label>
-      <label class="opt">"Getting close" zone
-        <select id="optNear"><option value="1">1 dB under</option><option value="2" selected>2 dB under</option><option value="3">3 dB under</option><option value="4">4 dB under</option></select></label>
-      <label class="opt">Dim everything but the meter <input type="checkbox" id="optDim"></label>
-      <label class="opt">Keep screen awake <input type="checkbox" id="optWake" checked></label>
-      <label class="opt">Microphone adjustment (dB)
-        <input type="number" id="optCal" step="1" min="40" max="140" value="100" inputmode="numeric"></label>
-      <p class="small">Phone microphones are not calibrated sound meters, so the numbers here are close estimates. Room setup adjusts the limit to your actual room and voice, which matters more than the exact number. If you have a real sound meter, set the adjustment until both read the same.</p>
-    </details>
-  </section>
-
-  <section class="card">
-    <details>
-      <summary>Tips for best results</summary>
-      <ul class="small" style="padding-left:18px;margin:0">
-        <li>Put the phone where the nearest person sits, or about arm's length away on the table, so it hears what they hear.</li>
-        <li>Keep it in the same spot all day, with the bottom edge (the microphone) uncovered.</li>
-        <li>Run Room setup again when you change rooms, or when the HVAC or courtroom noise changes.</li>
-        <li>Leave the app open on screen. Phones may stop the microphone if you switch apps or lock the screen.</li>
-        <li>On iPhone, use Safari and tap Share, then Add to Home Screen to open it like an app.</li>
-      </ul>
-    </details>
-  </section>
+  <details>
+    <summary>Settings and tips</summary>
+    <label class="opt">Flash the screen <input type="checkbox" id="optFlash" checked></label>
+    <label class="opt">Vibrate <input type="checkbox" id="optVibe" checked></label>
+    <label class="opt">Beep (use with earbuds) <input type="checkbox" id="optBeep"></label>
+    <label class="opt">Warn after over for
+      <select id="optHold"><option value="300">0.3 sec</option><option value="700" selected>0.7 sec</option><option value="1500">1.5 sec</option><option value="3000">3 sec</option></select></label>
+    <label class="opt">"Getting close" starts
+      <select id="optNear"><option value="1">1 dB under</option><option value="2" selected>2 dB under</option><option value="3">3 dB under</option><option value="4">4 dB under</option></select></label>
+    <label class="opt">Dim everything but the meter <input type="checkbox" id="optDim"></label>
+    <label class="opt">Keep screen awake <input type="checkbox" id="optWake" checked></label>
+    <label class="opt">Microphone adjustment
+      <input type="number" id="optCal" step="1" min="40" max="140" value="100" inputmode="numeric"></label>
+    <p class="small">Phone microphones aren't calibrated sound meters, so readings are close estimates. If a silent room reads near 30, lower this number. If you have a real sound meter, set it so both read the same.</p>
+    <h3>Tips for best results</h3>
+    <ul>
+      <li>Put the phone where the nearest person sits, or about arm's length away on the table.</li>
+      <li>Keep it in the same spot all day, with the bottom edge (the microphone) uncovered.</li>
+      <li>Check the room again when you change rooms or the background noise changes.</li>
+      <li>Leave the app open on screen. Phones may stop the microphone if you switch apps or lock the screen.</li>
+      <li>On iPhone, use Safari and tap Share, then Add to Home Screen.</li>
+    </ul>
+  </details>
 </main>
 
 <div id="wiz" hidden role="dialog" aria-modal="true" aria-labelledby="wizTitle"><div class="inner" id="wizBody"></div></div>
@@ -188,14 +218,36 @@ body.dim main > :not(#stage){opacity:.35}
 {
 const $ = id => document.getElementById(id);
 const PRESETS = [
-  {n:'Perfect', d:'Barely a whisper', v:18},
-  {n:'Very quiet', d:'Strictest working limit', v:22},
-  {n:'Quiet', d:'Soft voice writing', v:25},
-  {n:'Safe limit', d:'Stays clear of 30', v:28},
-  {n:'Absolute max', d:'Warns at 30', v:30},
+  {n:'Perfect', v:18},
+  {n:'Hushed', v:22},
+  {n:'Quiet', v:25},
+  {n:'Safe', v:28},
+  {n:'Max', v:30},
 ];
+// Room types on the 15-32 scale. Edges: 18, 24, 29.
+const ROOMS=[
+  {max:18, name:'Very quiet room', short:'Very quiet', c:'#2f74b5', pts:[
+    'Even soft speech can carry here, and people notice small sounds.',
+    'Your limit matters most in a room like this, so the stricter limit is a good choice.',
+    'The meter hears your voice clearly, so warnings will be accurate.']},
+  {max:24, name:'Quiet room', short:'Quiet', c:'#1f8577', pts:[
+    'Typical of a quiet courtroom or deposition room.',
+    'Soft voice writing should go unnoticed, but a raised voice will stand out.',
+    'The meter hears your voice clearly, so warnings will be accurate.']},
+  {max:29, name:'Moderately loud room', short:'Moderately loud', c:'#a8740f', pts:[
+    'Background noise, like air handling, movement or quiet talk, helps cover your voice, so you have a little more leeway.',
+    'The meter also hears the room, so it reads higher even while you are silent.',
+    'Check again if the noise changes, for example when the air turns off.']},
+  {max:Infinity, name:'Loud room', short:'Loud', c:'#c2363b', pts:[
+    'The room by itself is close to or over your limit, so the meter cannot tell your voice from the room.',
+    'You may get warnings while you are silent. A limit based on your normal voice works best here.',
+    'Your voice is well covered by the noise, so others are less likely to hear you.',
+    'If the room does not seem this loud, lower the Microphone adjustment in Settings.']},
+];
+const roomInfo=v=>ROOMS.find(r=>v<r.max);
+
 const KEY = 'vm-settings-v1';
-const S = Object.assign({thr:28, cal:100, flash:true, vibe:true, beep:false, hold:700, near:2, dim:false, wake:true, room:null}, load());
+const S = Object.assign({thr:28, cal:100, flash:true, vibe:true, beep:false, hold:700, near:2, dim:false, wake:true, room:null, roomAt:null}, load());
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{} }catch(e){ return {} } }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){} }
 
@@ -207,7 +259,7 @@ const pct = v => Math.max(0, Math.min(100, (v-MIN)/(MAX-MIN)*100));
 
 // ---------- audio ----------
 let ctx, an, buf, stream, running=false, level=null, peak=-Infinity, peakT=0;
-let overSince=0, alarmOn=false, lastAlarm=0;
+let overSince=0, alarmOn=false, lastAlarm=0, wizMeasure=null;
 const hist = []; // {t, v}
 const st = {n:0, sumP:0, max:-Infinity, warn:0, overMs:0, ms:0, start:0};
 
@@ -219,7 +271,7 @@ async function startAudio(){
   const hp = ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=80; // cut table bumps and rumble
   an = ctx.createAnalyser(); an.fftSize=2048; buf = new Float32Array(an.fftSize);
   src.connect(hp); hp.connect(an);
-  running=true; $('runBtn').setAttribute('aria-pressed','false'); $('runBtn').textContent='Pause';
+  running=true; $('runBtn').hidden=false; $('runBtn').setAttribute('aria-pressed','false'); $('runBtn').textContent='Pause';
   if(!st.start) st.start=Date.now();
   wake(); loop();
 }
@@ -239,7 +291,7 @@ function read(){
 }
 
 let lastT=0, lastUi=0, lastHist=0;
-function loop(t){
+function loop(){
   if(!running) return;
   requestAnimationFrame(loop);
   if(!an) return;
@@ -255,7 +307,7 @@ function loop(t){
   const over = level>=S.thr;
   if(over){ st.overMs+=dt; if(!overSince) overSince=now; }
   else overSince=0;
-  if(over && now-overSince>=S.hold){ if(!alarmOn){ alarmOn=true; st.warn++; alarm(); } else if(now-lastAlarm>2500) alarm(); }
+  if(over && now-overSince>=S.hold){ if(!alarmOn){ alarmOn=true; st.warn++; if(!wizMeasure) alarm(); } else if(now-lastAlarm>2500 && !wizMeasure) alarm(); }
   if(!over && level<S.thr-1) alarmOn=false;
 
   setState(alarmOn? 'over' : level>=S.thr-S.near? 'near' : 'ok');
@@ -283,23 +335,23 @@ function alarm(){
 const cv=$('chart'), cx=cv.getContext('2d');
 function drawChart(){
   const w=cv.clientWidth, h=cv.clientHeight, r=devicePixelRatio||1;
+  if(!w) return;
   if(cv.width!==w*r){ cv.width=w*r; cv.height=h*r; }
   cx.setTransform(r,0,0,r,0,0); cx.clearRect(0,0,w,h);
   const y=v=>h - Math.max(0,Math.min(1,(v-MIN)/(MAX-MIN)))*h;
-  cx.strokeStyle='#3a2f28'; cx.lineWidth=1;
-  for(const g of [20,25,30]){ cx.beginPath(); cx.moveTo(0,y(g)); cx.lineTo(w,y(g)); cx.stroke(); }
-  if(S.room!=null){ cx.fillStyle='rgba(184,169,156,.12)'; cx.fillRect(0,y(S.room),w,h-y(S.room)); }
+  if(S.room!=null){ cx.fillStyle='rgba(179,163,151,.10)'; cx.fillRect(0,y(S.room),w,h-y(S.room)); }
   const now=performance.now();
   if(hist.length>1){
-    cx.lineWidth=2; cx.lineJoin='round';
+    cx.lineWidth=2.5; cx.lineJoin='round';
     for(let i=1;i<hist.length;i++){
       const a=hist[i-1], b=hist[i];
       cx.strokeStyle = b.v>=S.thr? '#e5484d' : b.v>=S.thr-S.near? '#e8b341' : '#3fb6a8';
       cx.beginPath(); cx.moveTo(w-(now-a.t)/60000*w, y(a.v)); cx.lineTo(w-(now-b.t)/60000*w, y(b.v)); cx.stroke();
     }
   }
-  cx.strokeStyle='#e5484d'; cx.setLineDash([6,4]); cx.lineWidth=2;
+  cx.strokeStyle='#e5484d'; cx.setLineDash([6,5]); cx.lineWidth=2;
   cx.beginPath(); cx.moveTo(0,y(S.thr)); cx.lineTo(w,y(S.thr)); cx.stroke(); cx.setLineDash([]);
+  cx.fillStyle='#b3a397'; cx.font='12px system-ui,sans-serif'; cx.fillText('Last 60 seconds',10,h-10);
 }
 const ro=new ResizeObserver(drawChart); ro.observe(cv);
 
@@ -320,7 +372,7 @@ async function wake(){ if(!S.wake||!('wakeLock' in navigator)) return; try{ wl=a
 function releaseWake(){ wl?.release().catch(()=>{}); wl=null; }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && running){ wake(); if(ctx?.state==='suspended') ctx.resume(); } });
 
-// ---------- threshold & presets ----------
+// ---------- limit & presets ----------
 function setThr(v){
   S.thr=Math.round(v); save();
   $('thr').value=S.thr; $('thrOut').textContent=S.thr; $('thrShow').textContent=S.thr;
@@ -328,9 +380,28 @@ function setThr(v){
   document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.v===S.thr));
   drawChart();
 }
-$('presets').innerHTML=PRESETS.map(p=>`<button data-v="${p.v}">${p.n} · ${p.v}<span>${p.d}</span></button>`).join('');
+$('presets').innerHTML=PRESETS.map(p=>`<button data-v="${p.v}" aria-label="${p.n}, ${p.v} dB"><b>${p.v}</b><span>${p.n}</span></button>`).join('');
 $('presets').onclick=e=>{ const b=e.target.closest('button'); if(b) setThr(+b.dataset.v); };
 $('thr').oninput=e=>setThr(+e.target.value);
+
+// ---------- room band ----------
+function renderRoom(){
+  const el=$('roomBand');
+  if(S.room==null){
+    el.className='none'; el.style.removeProperty('--rc');
+    el.innerHTML=`<div class="eyebrow">Room setup · about 1 minute</div><h2>Check this room</h2>
+      <p>The app listens to the room, then to your voice, and suggests the right limit for this space.</p>
+      <button id="setupBtn">Start room setup</button>`;
+  } else {
+    const r=roomInfo(S.room), i=ROOMS.indexOf(r);
+    const when=S.roomAt? new Date(S.roomAt).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : '';
+    el.className=''; el.style.setProperty('--rc', r.c);
+    el.innerHTML=`<div class="eyebrow">This room · ${Math.round(S.room)} dB${when? ' · checked '+when:''}</div><h2>${r.name}</h2>
+      <div class="mini">${ROOMS.map((_,k)=>`<span class="${k===i?'on':''}"></span>`).join('')}</div>
+      <button id="setupBtn">Check the room again</button>`;
+  }
+  $('setupBtn').onclick=openWiz;
+}
 
 // ---------- options ----------
 const opts={optFlash:'flash',optVibe:'vibe',optBeep:'beep',optDim:'dim',optWake:'wake'};
@@ -341,7 +412,6 @@ $('optCal').value=S.cal; $('optCal').onchange=e=>{ const v=+e.target.value; if(v
 function applyOpts(){
   document.body.classList.toggle('dim', S.dim);
   if(running){ S.wake? wake() : releaseWake(); }
-  $('roomShow').textContent = S.room==null? '--' : Math.round(S.room)+' · '+roomInfo(S.room).short;
 }
 if(!('vibrate' in navigator)) $('optVibe').closest('label').hidden=true;
 
@@ -360,53 +430,53 @@ $('startBtn').onclick=begin;
 $('runBtn').onclick=()=>{ running? stopAudio() : begin(); };
 
 // ---------- room setup wizard ----------
-let wizMeasure=null;
-const W={step:0, room:null, voice:null, voiceHi:null};
+const W={step:0, room:null, voice:null, voiceHi:null, pick:null};
 const PASSAGE='"Please state your full name for the record. And where were you on the evening of March the fourth? Thank you. Let the record reflect that the witness has identified the exhibit."';
-// Room types on the 15-32 scale. Edges: 18, 24, 29.
-const ROOMS=[
-  {max:18, name:'Very quiet room', short:'Very quiet', c:'#7fc8f8', pts:[
-    'Even soft speech can carry here, and people notice small sounds.',
-    'Your limit matters most in a room like this, so the stricter limit is a good choice.',
-    'The meter hears your voice clearly, so warnings will be accurate.']},
-  {max:24, name:'Quiet room', short:'Quiet', c:'#3fb6a8', pts:[
-    'Typical of a quiet courtroom or deposition room.',
-    'Soft voice writing should go unnoticed, but a raised voice will stand out.',
-    'The meter hears your voice clearly, so warnings will be accurate.']},
-  {max:29, name:'Moderately loud room', short:'Moderate', c:'#e8b341', pts:[
-    'Background noise, like air handling, movement or quiet talk, helps cover your voice, so you have a little more leeway.',
-    'The meter also hears the room, so it reads higher even while you are silent.',
-    'Run setup again if the noise changes, for example when the air turns off.']},
-  {max:Infinity, name:'Loud room', short:'Loud', c:'#e5484d', pts:[
-    'The room by itself is close to or over your limit, so the meter cannot tell your voice from the room.',
-    'You may get warnings while you are silent. "Warn when I get louder than normal" works best here, since it is based on your voice.',
-    'Your voice is well covered by the noise, so others are less likely to hear you.',
-    'If the room does not seem this loud, lower the Microphone adjustment in Warnings and display.']},
-];
-const roomInfo=v=>ROOMS.find(r=>v<r.max);
-function roomCard(v){
+const RING=2*Math.PI*88;
+// phone on a table, an arm's length from the nearest listener
+const ILLUS=`<svg class="illus" viewBox="0 0 400 180" role="img" aria-label="The phone lies on the table about an arm's length away, between you and the nearest person">
+  <rect x="0" y="128" width="400" height="14" rx="4" fill="#8a6440"/><rect x="0" y="142" width="400" height="38" fill="#d9ccbb"/>
+  <circle cx="62" cy="62" r="24" fill="#1b1512"/><path d="M26 128c0-30 16-44 36-44s36 14 36 44z" fill="#1b1512"/>
+  <text x="62" y="170" text-anchor="middle" font-size="13" fill="#6b5d52" font-family="system-ui">You</text>
+  <circle cx="338" cy="62" r="24" fill="#6b5d52"/><path d="M302 128c0-30 16-44 36-44s36 14 36 44z" fill="#6b5d52"/>
+  <text x="338" y="170" text-anchor="middle" font-size="13" fill="#6b5d52" font-family="system-ui">Nearest person</text>
+  <rect x="176" y="116" width="58" height="11" rx="4" fill="#1b1512"/><rect x="180" y="118" width="50" height="5" rx="2" fill="#3fb6a8"/>
+  <path d="M100 98 Q155 60 196 104" fill="none" stroke="#1b1512" stroke-width="2.5" stroke-dasharray="5 5"/>
+  <text x="148" y="62" text-anchor="middle" font-size="13" fill="#1b1512" font-family="system-ui" font-weight="600">arm's length</text>
+  <text x="205" y="170" text-anchor="middle" font-size="13" fill="#1b1512" font-family="system-ui" font-weight="600">Phone</text></svg>`;
+
+function top(n){
+  return `<div class="wtop"><div><b>Room setup</b><br><span>${n? `Step ${n} of 3`:'About 1 minute'}</span></div><button data-a="close" aria-label="Close room setup">×</button></div>
+    <div class="track">${[1,2,3].map(k=>`<i class="${n>=k?'on':''}"></i>`).join('')}</div>`;
+}
+function measureStep(n, title, intro, key, dur, read){
+  return top(n)+`<h2 id="wizTitle">${title}</h2><p>${intro}</p>${read?`<div class="passage">${PASSAGE}</div>`:''}
+    <div class="ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" fill="none" stroke="#e7ddcf" stroke-width="14"/>
+      <circle id="mArc" cx="100" cy="100" r="88" fill="none" stroke="#1b1512" stroke-width="14" stroke-linecap="round" stroke-dasharray="${RING}" stroke-dashoffset="${RING}"/></svg>
+      <div class="in"><div class="lvl" id="mLvl">--</div><span id="mLabel">dB</span></div></div>
+    <button class="btn" data-a="measure" data-k="${key}" data-d="${dur}">Start</button>`;
+}
+function roomHero(v){
   const r=roomInfo(v), i=ROOMS.indexOf(r);
-  // marker sits inside its own zone, zones drawn equal width
+  // marker sits inside its own zone; zones are drawn equal width
   const lo=i?ROOMS[i-1].max:12, hi=r.max===Infinity?36:r.max;
-  const pos=(i+Math.max(.05,Math.min(.95,(v-lo)/(hi-lo))))*25;
-  return `<div class="roomcard" style="--rc:${r.c}">
-    <div class="small">Room measured at ${Math.round(v)} dB</div>
-    <h3>${r.name}</h3>
-    <div class="zones">${ROOMS.map((_,k)=>`<span class="${k===i?'on':''}"></span>`).join('')}<i style="left:calc(${pos}% - 2px)"></i></div>
+  const pos=(i+Math.max(.06,Math.min(.94,(v-lo)/(hi-lo))))*25;
+  return `<div class="hero" style="--rc:${r.c}"><div class="eyebrow">Room measured at ${Math.round(v)} dB</div><h3>${r.name}</h3>
+    <div class="zones">${ROOMS.map((_,k)=>`<span class="${k===i?'on':''}"></span>`).join('')}<i style="left:calc(${pos}% - 3px)"></i></div>
     <div class="zlab"><span>Very quiet</span><span>Quiet</span><span>Moderate</span><span>Loud</span></div>
     <ul>${r.pts.map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
 }
 const STEPS=[
-  ()=>`<h2 id="wizTitle">Set up for this room</h2>
-    <p>This takes about a minute. The app listens to the room, then to your voice, and suggests a limit that fits both.</p>
-    <ol>
-      <li>Put the phone where it will stay: where the nearest person sits, or about arm's length away on the table.</li>
-      <li>Leave the bottom edge of the phone (the microphone) uncovered.</li>
-      <li>Set things up as they'll be during the proceeding: mask on if you voice-write, HVAC running as usual.</li>
+  ()=>top(0)+`<h2 id="wizTitle">Let's check this room</h2>
+    ${ILLUS}
+    <ol class="tips">
+      <li>Set the phone where it will stay: where the nearest person sits, or about arm's length away.</li>
+      <li>Keep the bottom edge of the phone, where the microphone is, uncovered.</li>
+      <li>Set up as you will be during the proceeding: mask on if you voice-write, air running as usual.</li>
     </ol>
-    <div class="nav"><button class="ghost" data-a="close">Cancel</button><button class="primary" data-a="next">Begin</button></div>`,
-  ()=>measureStep('Step 1: Room noise','Stay quiet for a few seconds while the app listens to the room by itself.', 'Listening to the room', 'room', 8000),
-  ()=>`<p class="small">Room measured: <b>${Math.round(W.room)} dB, ${roomInfo(W.room).short.toLowerCase()}</b></p>`+measureStep('Step 2: Your voice','Read this aloud the way you normally would while reporting. If you use a mask, speak into it as usual.', 'Listening to your voice', 'voice', 12000, true),
+    <button class="btn" data-a="next">I'm ready</button>`,
+  ()=>measureStep(1,'Stay quiet','The app listens to the room by itself for 8 seconds.','room',8000),
+  ()=>measureStep(2,'Read this aloud',`Use the voice you normally report in. The room measured <b>${Math.round(W.room)} dB, ${roomInfo(W.room).short.toLowerCase()}</b>.`,'voice',12000,true),
   ()=>{
     const room=W.room, voice=W.voice, hi=W.voiceHi;
     const clamp=v=>Math.round(Math.max(MIN,Math.min(MAX,v)));
@@ -414,49 +484,53 @@ const STEPS=[
     const gap=voice-room;
     const loud=roomInfo(room).max===Infinity;
     const advice = loud ? `The room is loud enough to cover most of your voice${gap>=3?`, though your voice still came through ${gap.toFixed(0)} dB above it`:''}.`
-      : gap<3 ? `Your voice barely rose above the room noise (${gap.toFixed(0)} dB). From where the phone sits, you are very hard to hear: well done.`
-      : gap<10 ? `Your voice came through ${gap.toFixed(0)} dB above the room. People nearby can probably hear you faintly.`
-      : `Your voice came through ${gap.toFixed(0)} dB above the room, so people nearby can likely hear you. Consider the stricter limit, or move the phone further away if it's closer than the nearest person.`;
+      : gap<3 ? 'Your voice barely rose above the room. From where the phone sits, you are very hard to hear.'
+      : gap<10 ? 'People nearby can probably hear you faintly.'
+      : 'People nearby can likely hear you. Consider the stricter limit, or check the phone isn\'t closer to you than the nearest person.';
+    const choices=[{k:'quiet',v:quiet,t:'Stay below the room',d:'Strict: warns whenever you are louder than the room.'},
+                   {k:'normal',v:normal,t:'Warn when I get louder',d:'Your normal voice is fine; warns when you raise it.'}];
     const rec=loud||normal<=quiet? 'normal':'quiet';
-    const tag=k=>k===rec&&normal!==quiet?'<em>Suggested</em>':'';
-    return `<h2 id="wizTitle">Your room and your limit</h2>
-    ${roomCard(room)}
-    <div class="stats"><div><b>${Math.round(room)}</b><span>Room</span></div><div><b>${Math.round(voice)}</b><span>Your voice</span></div><div><b>${Math.round(hi)}</b><span>Your louder moments</span></div><div><b>${gap>0?'+':''}${Math.round(gap)}</b><span>Voice over room</span></div></div>
+    const list=normal===quiet? [choices.find(c=>c.k==='normal')] : choices;
+    if(W.pick==null || !list.some(c=>c.v===W.pick)) W.pick=list.find(c=>c.k===rec)?.v ?? list[0].v;
+    return top(3)+`<h2 id="wizTitle">Your room</h2>
+    ${roomHero(room)}
+    <h3 class="wsec">Your voice</h3>
+    <div class="wstats"><div><b>${Math.round(room)}</b><span>Room</span></div><div><b>${Math.round(voice)}</b><span>Your voice</span></div><div><b>${gap>0?'+':''}${Math.round(gap)}</b><span>Difference</span></div></div>
     <p>${advice}</p>
-    <button class="choice" data-a="pick" data-v="${normal}"><b>Warn when I get louder than normal · ${normal} dB</b>${tag('normal')}<br><span class="small">Your normal voice is fine; it warns when you raise it.</span></button>
-    ${normal===quiet?'':`<button class="choice" data-a="pick" data-v="${quiet}"><b>Keep me below the room noise · ${quiet} dB</b>${tag('quiet')}<br><span class="small">Strict. It warns whenever you're louder than the room around you.</span></button>`}
-    <div class="nav"><button class="ghost" data-a="redo">Measure again</button><button class="ghost" data-a="close">Keep my current limit</button></div>`;
+    <h3 class="wsec" style="margin-top:24px">Choose your limit</h3>
+    <div role="radiogroup" aria-label="Limit">${list.map(c=>`<button class="choice" role="radio" aria-checked="${c.v===W.pick}" data-a="pick" data-v="${c.v}">
+      <div><b>${c.t}</b><span>${c.d}</span>${c.k===rec&&list.length>1?'<br><em>Suggested</em>':''}</div><strong>${c.v}</strong></button>`).join('')}</div>
+    <button class="btn" data-a="use" style="margin-top:8px">Use ${W.pick} dB limit</button>
+    <div class="alt"><button class="link" data-a="redo">Measure again</button><button class="link" data-a="keep">Keep my current limit</button></div>`;
   },
 ];
-function measureStep(title, intro, label, key, dur, read){
-  return `<h2 id="wizTitle">${title}</h2><p>${intro}</p>${read?`<p class="passage">${PASSAGE}</p>`:''}
-    <div class="measure"><div class="small" id="mLabel">Tap Start when ready</div><div class="lvl" id="mLvl">--</div><div class="prog"><i id="mProg"></i></div></div>
-    <div class="nav"><button class="ghost" data-a="close">Cancel</button><button class="primary" data-a="measure" data-k="${key}" data-d="${dur}" data-l="${label}">Start</button></div>`;
+function renderWiz(){
+  $('wizBody').innerHTML=STEPS[W.step](); $('wiz').scrollTop=0;
+  ($('wizBody').querySelector('.btn')||$('wizBody').querySelector('button'))?.focus({preventScroll:true});
 }
-function steps(){ return `<div class="steps">${STEPS.map((_,i)=>`<i class="${i<=W.step?'on':''}"></i>`).join('')}</div>`; }
-function renderWiz(){ $('wizBody').innerHTML=steps()+STEPS[W.step](); $('wizBody').querySelector('button.primary,button.choice')?.focus(); }
 async function openWiz(){
   if(!running && !(await begin())) return;
-  W.step=0; $('wiz').hidden=false; renderWiz();
+  W.step=0; W.pick=null; $('wiz').hidden=false; renderWiz();
 }
-function closeWiz(){ wizMeasure=null; $('wiz').hidden=true; $('setupBtn').focus(); }
-$('setupBtn').onclick=openWiz;
+function closeWiz(){ wizMeasure=null; $('wiz').hidden=true; $('setupBtn')?.focus(); }
 $('wiz').addEventListener('keydown',e=>{ if(e.key==='Escape') closeWiz(); });
 $('wizBody').onclick=e=>{
   const b=e.target.closest('button'); if(!b) return;
   const a=b.dataset.a;
-  if(a==='close') closeWiz();
+  if(a==='close'||a==='keep'){ if(a==='keep'&&W.room!=null){ S.room=W.room; S.roomAt=Date.now(); save(); renderRoom(); } closeWiz(); }
   else if(a==='next'){ W.step++; renderWiz(); }
-  else if(a==='redo'){ W.step=1; renderWiz(); }
-  else if(a==='pick'){ S.room=W.room; save(); applyOpts(); setThr(+b.dataset.v); closeWiz(); }
+  else if(a==='redo'){ W.step=1; W.pick=null; renderWiz(); }
+  else if(a==='pick'){ W.pick=+b.dataset.v; renderWiz(); }
+  else if(a==='use'){ S.room=W.room; S.roomAt=Date.now(); save(); setThr(W.pick); renderRoom(); closeWiz(); }
   else if(a==='measure'){
     b.disabled=true; b.textContent='Listening…';
     const k=b.dataset.k, dur=+b.dataset.d, t0=performance.now(), vals=[];
-    $('mLabel').textContent=b.dataset.l;
     // skip the first half second (tap noise)
     wizMeasure=v=>{
       const el=performance.now()-t0;
-      $('mLvl').textContent=Math.round(v); $('mProg').style.width=Math.min(100,el/dur*100)+'%';
+      $('mLvl').textContent=Math.round(v);
+      $('mArc').setAttribute('stroke-dashoffset', RING*(1-Math.min(1,el/dur)));
+      $('mLabel').textContent=`dB · ${Math.max(0,Math.ceil((dur-el)/1000))} sec left`;
       if(el>500) vals.push(v);
       if(el>=dur){
         wizMeasure=null; vals.sort((x,y)=>x-y);
@@ -475,7 +549,7 @@ $('wizBody').onclick=e=>{
 };
 
 // ---------- init ----------
-setThr(S.thr); applyOpts(); curState='ready'; document.documentElement.style.setProperty('--state','var(--ok)');
+setThr(S.thr); applyOpts(); renderRoom(); curState='ready'; document.documentElement.style.setProperty('--state','var(--ok)');
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
