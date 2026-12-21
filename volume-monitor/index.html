@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Volume Monitor</title>
 <meta name="description" content="A voice volume meter for court reporters: shows your loudness in decibels, warns when you go over a limit you set, and checks the room to suggest the right limit.">
-<meta name="theme-color" content="#1b1512">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,9 +15,9 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{
-  --bg:#1b1512;--panel:#251d18;--deep:#140f0d;--line:#3a2f28;--ink:#f4ede6;--dim:#b3a397;
+  --bg:#000000;--panel:#161616;--deep:#0a0a0a;--line:#2a2a2a;--ink:#f5f5f5;--dim:#a3a3a3;
   --ok:#3fb6a8;--near:#e8b341;--over:#e5484d;--brass:#d2ad70;
-  --paper:#f3ece2;--paper2:#e7ddcf;--pink:#1b1512;--pdim:#6b5d52;
+  --paper:#f2f2f2;--paper2:#e2e2e2;--pink:#111111;--pdim:#5c5c5c;
   --state:var(--ok);
 }
 *{box-sizing:border-box;min-width:0}
@@ -111,7 +111,7 @@ details .small{margin:4px 0 18px}
 .track{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 26px}
 .track i{height:6px;border-radius:3px;background:var(--paper2)}.track i.on{background:var(--pink)}
 #wiz h2{font-size:34px;line-height:1.08;margin:0 0 12px;letter-spacing:-.01em}
-#wiz p{margin:0 0 16px;font-size:17px;color:#3d332c}
+#wiz p{margin:0 0 16px;font-size:17px;color:#333333}
 #wiz .btn{display:block;width:100%;min-height:58px;font-size:18px;border-radius:16px;background:var(--pink);color:var(--paper)}
 #wiz .btn:disabled{opacity:.6}
 #wiz .alt{display:flex;justify-content:center;gap:20px;margin-top:14px}
@@ -126,7 +126,7 @@ details .small{margin:4px 0 18px}
 .ring .in{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .ring .lvl{font-size:64px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .ring .in span{font-size:15px;color:var(--pdim);margin-top:4px}
-.mic{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start;background:#fff;border-radius:16px;padding:16px;margin:0 0 18px;font-size:15px;color:#3d332c}
+.mic{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start;background:#fff;border-radius:16px;padding:16px;margin:0 0 18px;font-size:15px;color:#333333}
 .mic svg{width:44px;height:44px;padding:10px;border-radius:50%;background:var(--pink);color:var(--paper);fill:var(--paper)}
 .mic b{color:var(--pink)}
 .err{background:#fbe3e3;color:#8f1f23!important;border-radius:12px;padding:12px 14px;font-size:15px!important}
@@ -162,7 +162,7 @@ body.dim main > :not(#stage):not(header){opacity:.3}
 <body>
 <main>
   <header>
-    <div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M4 44C4 20 18 7 32 7S60 20 60 44Z" fill="#2c4766"/><path d="M14 18Q22 11 32 10" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/><rect x="2" y="40" width="60" height="8" rx="2" fill="#15202e"/><path d="M4 47Q32 59 60 47L62 50Q32 67 2 50Z" fill="#0f1720"/><path d="M32.0 9.5L37.4 20.1L49.1 21.9L40.7 30.3L42.6 42.1L32.0 36.7L21.4 42.1L23.3 30.3L14.9 21.9L26.6 20.1Z" fill="#d2ad70" stroke="#8a6a32" stroke-width="1.2" stroke-linejoin="round"/><text x="32" y="31.6" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="800" fill="#1b1512" letter-spacing="-.3">VM</text></svg><h1>Volume Monitor</h1></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M2 20Q32 4 62 20L53 40H11Z" fill="#2c4766"/><path d="M8 19Q32 8 56 19" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="2.5"/><rect x="10" y="38" width="44" height="8" rx="1.5" fill="#15202e"/><path d="M8 45Q32 54 56 45L58 49Q32 62 6 49Z" fill="#0b0f14"/><path d="M14 49Q32 55 48 49" stroke="#fff" stroke-opacity=".25" stroke-width="1.5" fill="none"/><path d="M32.0 13.0L35.9 20.6L44.4 22.0L38.3 28.0L39.6 36.5L32.0 32.6L24.4 36.5L25.7 28.0L19.6 22.0L28.1 20.6Z" fill="#d2ad70" stroke="#8a6a32" stroke-width="1.2" stroke-linejoin="round"/><text x="32" y="28.7" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="7.5" font-weight="800" fill="#111111">VM</text></svg><h1>Volume Monitor</h1></div>
     <button id="runBtn" aria-pressed="false" hidden>Pause</button>
   </header>
 
@@ -178,25 +178,27 @@ body.dim main > :not(#stage):not(header){opacity:.3}
         <circle id="fHead" cx="110" cy="128" r="76" fill="#3fb6a8"/>
         <path d="M58 168a76 76 0 0 0 104 0" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="14"/>
         <!-- cap -->
-        <path d="M44 76C44 40 74 18 110 18s66 22 66 58z" fill="#24384f"/>
-        <path d="M66 32c12-8 26-11 44-11" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="6" stroke-linecap="round"/>
-        <rect x="42" y="70" width="136" height="16" rx="4" fill="#15202e"/>
-        <path d="M46 84q64 26 128 0l6 4q-70 34-140 0z" fill="#0f1720"/>
-        <path d="M110 30l13 7v15c0 9-6 15-13 18-7-3-13-9-13-18V37z" fill="#d2ad70"/>
-        <path d="M110 40l3.2 6.5 7.1 1-5.2 5 1.3 7.1-6.4-3.4-6.4 3.4 1.3-7.1-5.2-5 7.1-1z" fill="#8a6a32"/>
+        <g transform="translate(0 -6)">
+        <path d="M34 48Q110 4 186 48L164 82H56Z" fill="#2c4766"/>
+        <path d="M50 46Q110 16 170 46" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="5"/>
+        <rect x="54" y="78" width="112" height="14" rx="3" fill="#15202e"/>
+        <path d="M48 90Q110 108 172 90L176 97Q110 122 44 97Z" fill="#0b0f14"/>
+        <path d="M66 99Q110 112 154 99" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3"/>
+        <path d="M110.0 25.0L117.5 39.7L133.8 42.3L122.1 53.9L124.7 70.2L110.0 62.8L95.3 70.2L97.9 53.9L86.2 42.3L102.5 39.7Z" fill="#d2ad70" stroke="#8a6a32" stroke-width="2" stroke-linejoin="round"/><text x="110" y="54.7" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="800" fill="#111111">VM</text></g>
         <!-- face -->
-        <path id="fBrowL" d="M66 106L94 106" stroke="#1b1512" stroke-width="7" stroke-linecap="round"/>
-        <path id="fBrowR" d="M126 106L154 106" stroke="#1b1512" stroke-width="7" stroke-linecap="round"/>
-        <ellipse id="fEyeL" cx="82" cy="130" rx="8" ry="11" fill="#1b1512"/>
-        <ellipse id="fEyeR" cx="138" cy="130" rx="8" ry="11" fill="#1b1512"/>
+        <path id="fBrowL" d="M66 106L94 106" stroke="#111111" stroke-width="7" stroke-linecap="round"/>
+        <path id="fBrowR" d="M126 106L154 106" stroke="#111111" stroke-width="7" stroke-linecap="round"/>
+        <ellipse id="fEyeL" cx="82" cy="134" rx="8" ry="11" fill="#111111"/>
+        <ellipse id="fEyeR" cx="138" cy="134" rx="8" ry="11" fill="#111111"/>
         <circle cx="62" cy="152" r="9" fill="#fff" opacity=".16"/><circle cx="158" cy="152" r="9" fill="#fff" opacity=".16"/>
-        <path id="fMouth" d="M82 160Q110 186 138 160" fill="none" stroke="#1b1512" stroke-width="7" stroke-linecap="round"/>
+        <path id="fStache" d="" fill="#3b2418" transform="translate(0 8)"/>
+        <path id="fMouth" d="M82 170Q110 194 138 170" fill="none" stroke="#111111" stroke-width="7" stroke-linecap="round"/>
         <g id="fSteam" opacity="0" stroke="#e5484d" stroke-width="6" stroke-linecap="round" fill="none">
           <path d="M186 96l10-10M192 108l14-2M180 84l2-14"/><path d="M34 96l-10-10M28 108l-14-2M40 84l-2-14"/>
         </g>
       </g>
     </svg>
-    <div id="mood" class="small">Calm</div>
+    <div id="mood" class="small" hidden>Calm</div>
     <div id="startwrap">
       <button id="startBtn">Start listening</button>
       <div class="small">Your phone will ask to use the microphone. Nothing is recorded or sent anywhere: sound is measured on the phone and thrown away.</div>
@@ -231,6 +233,7 @@ body.dim main > :not(#stage):not(header){opacity:.3}
       <select id="optHold"><option value="300">0.3 sec</option><option value="700" selected>0.7 sec</option><option value="1500">1.5 sec</option><option value="3000">3 sec</option></select></label>
     <label class="opt">"Getting close" starts
       <select id="optNear"><option value="1">1 dB under</option><option value="2" selected>2 dB under</option><option value="3">3 dB under</option><option value="4">4 dB under</option></select></label>
+    <label class="opt">Show the monitor's mood in words <input type="checkbox" id="optMood"></label>
     <label class="opt">Dim everything but the meter <input type="checkbox" id="optDim"></label>
     <label class="opt">Keep screen awake <input type="checkbox" id="optWake" checked></label>
     <label class="opt">Microphone adjustment
@@ -285,7 +288,7 @@ const ROOMS=[
 const roomInfo=v=>ROOMS.find(r=>v<r.max);
 
 const KEY = 'vm-settings-v1';
-const S = Object.assign({thr:40, cal:110, flash:true, vibe:true, beep:false, hold:700, near:2, dim:false, wake:true, room:null, roomAt:null}, load());
+const S = Object.assign({thr:40, cal:110, flash:true, vibe:true, beep:false, hold:700, near:2, dim:false, wake:true, moodText:false, room:null, roomAt:null}, load());
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{} }catch(e){ return {} } }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){} }
 
@@ -377,16 +380,19 @@ const MOODS=['Calm','Keeping an eye on you','Getting irritated','Annoyed','Very 
 let mood=-1;
 function face(v){
   const m=Math.max(0,Math.min(1,(v-(S.thr-8))/8));
-  const key=Math.round(m*100); if(key===mood) return; mood=key; // redraw only on a visible change
+  const key=m>=1? 101 : Math.min(99,Math.round(m*100)); if(key===mood) return; mood=key; // redraw only on a visible change
   const L=x=>x.toFixed(1);
   $('fHead').setAttribute('fill',`hsl(${L(150*(1-m))} ${L(48+14*m)}% ${L(46+4*Math.sin(m*Math.PI))}%)`);
   // brows: friendly arch when calm, slanted down toward the nose when mad
-  $('fBrowL').setAttribute('d',`M64 ${L(106)}Q80 ${L(99+5*m)} 95 ${L(100+18*m)}`);
-  $('fBrowR').setAttribute('d',`M156 ${L(106)}Q140 ${L(99+5*m)} 125 ${L(100+18*m)}`);
+  $('fBrowL').setAttribute('d',`M64 ${L(112)}Q80 ${L(105+5*m)} 95 ${L(106+18*m)}`);
+  $('fBrowR').setAttribute('d',`M156 ${L(112)}Q140 ${L(105+5*m)} 125 ${L(106+18*m)}`);
   // eyes narrow as it gets annoyed
   for(const e of ['fEyeL','fEyeR']) $(e).setAttribute('ry',L(11-5*m));
   // mouth: smile -> flat -> frown
-  const end=160+4*m, ctrl=188-58*m;
+  const end=176+4*m, ctrl=200-48*m;
+  // mustache: tips curl up when calm, droop when angry
+  const ty=144+16*m, tx=62+4*m;
+  $('fStache').setAttribute('d',`M110 146C100 137 84 138 76 146C72 150 ${L(tx+4)} ${L(ty-4)} ${L(tx)} ${L(ty)}C${L(tx+6)} ${L(ty+10)} 96 162 110 154C124 162 ${L(214-tx)} ${L(ty+10)} ${L(220-tx)} ${L(ty)}C${L(216-tx)} ${L(ty-4)} 148 150 144 146C136 138 120 137 110 146Z`);
   $('fMouth').setAttribute('d',`M${L(80+6*m)} ${L(end)}Q110 ${L(ctrl)} ${L(140-6*m)} ${L(end)}`);
   $('fSteam').setAttribute('opacity',L(Math.max(0,(m-.75)*4)));
   $('mood').textContent=MOODS[m>=1? 5 : Math.floor(m*5)];
@@ -442,13 +448,14 @@ function renderRoom(){
 }
 
 // ---------- options ----------
-const opts={optFlash:'flash',optVibe:'vibe',optBeep:'beep',optDim:'dim',optWake:'wake'};
+const opts={optFlash:'flash',optVibe:'vibe',optBeep:'beep',optDim:'dim',optWake:'wake',optMood:'moodText'};
 for(const [id,k] of Object.entries(opts)){ $(id).checked=S[k]; $(id).onchange=e=>{ S[k]=e.target.checked; save(); applyOpts(); }; }
 $('optHold').value=S.hold; $('optHold').onchange=e=>{S.hold=+e.target.value; save();};
 $('optNear').value=S.near; $('optNear').onchange=e=>{S.near=+e.target.value; save();};
 $('optCal').value=S.cal; $('optCal').onchange=e=>{ const v=+e.target.value; if(v>=40&&v<=140){ S.cal=v; save(); } else e.target.value=S.cal; };
 function applyOpts(){
   document.body.classList.toggle('dim', S.dim);
+  $('mood').hidden=!S.moodText;
   if(running){ S.wake? wake() : releaseWake(); }
 }
 if(!('vibrate' in navigator)) $('optVibe').closest('label').hidden=true;
@@ -473,15 +480,15 @@ const PASSAGE='"Please state your full name for the record. And where were you o
 const RING=2*Math.PI*88;
 // phone on a table, an arm's length from the nearest listener
 const ILLUS=`<svg class="illus" viewBox="0 0 400 180" role="img" aria-label="The phone lies on the table about an arm's length away, between you and the nearest person">
-  <rect x="0" y="128" width="400" height="14" rx="4" fill="#8a6440"/><rect x="0" y="142" width="400" height="38" fill="#d9ccbb"/>
-  <circle cx="62" cy="62" r="24" fill="#1b1512"/><path d="M26 128c0-30 16-44 36-44s36 14 36 44z" fill="#1b1512"/>
-  <text x="62" y="170" text-anchor="middle" font-size="13" fill="#6b5d52" font-family="system-ui">You</text>
-  <circle cx="338" cy="62" r="24" fill="#6b5d52"/><path d="M302 128c0-30 16-44 36-44s36 14 36 44z" fill="#6b5d52"/>
-  <text x="338" y="170" text-anchor="middle" font-size="13" fill="#6b5d52" font-family="system-ui">Nearest person</text>
-  <rect x="176" y="116" width="58" height="11" rx="4" fill="#1b1512"/><rect x="180" y="118" width="50" height="5" rx="2" fill="#3fb6a8"/>
-  <path d="M100 98 Q155 60 196 104" fill="none" stroke="#1b1512" stroke-width="2.5" stroke-dasharray="5 5"/>
-  <text x="148" y="62" text-anchor="middle" font-size="13" fill="#1b1512" font-family="system-ui" font-weight="600">arm's length</text>
-  <text x="205" y="170" text-anchor="middle" font-size="13" fill="#1b1512" font-family="system-ui" font-weight="600">Phone</text></svg>`;
+  <rect x="0" y="128" width="400" height="14" rx="4" fill="#8a6440"/><rect x="0" y="142" width="400" height="38" fill="#d6d6d6"/>
+  <circle cx="62" cy="62" r="24" fill="#111111"/><path d="M26 128c0-30 16-44 36-44s36 14 36 44z" fill="#111111"/>
+  <text x="62" y="170" text-anchor="middle" font-size="13" fill="#5c5c5c" font-family="system-ui">You</text>
+  <circle cx="338" cy="62" r="24" fill="#5c5c5c"/><path d="M302 128c0-30 16-44 36-44s36 14 36 44z" fill="#5c5c5c"/>
+  <text x="338" y="170" text-anchor="middle" font-size="13" fill="#5c5c5c" font-family="system-ui">Nearest person</text>
+  <rect x="176" y="116" width="58" height="11" rx="4" fill="#111111"/><rect x="180" y="118" width="50" height="5" rx="2" fill="#3fb6a8"/>
+  <path d="M100 98 Q155 60 196 104" fill="none" stroke="#111111" stroke-width="2.5" stroke-dasharray="5 5"/>
+  <text x="148" y="62" text-anchor="middle" font-size="13" fill="#111111" font-family="system-ui" font-weight="600">arm's length</text>
+  <text x="205" y="170" text-anchor="middle" font-size="13" fill="#111111" font-family="system-ui" font-weight="600">Phone</text></svg>`;
 
 function top(n){
   return `<div class="wtop"><div class="brand">${document.querySelector('header .logo').outerHTML}<div><b>Volume Monitor</b><br><span>Room setup · ${n? `step ${n} of 3`:'about 1 minute'}</span></div></div><button data-a="close" aria-label="Close room setup">×</button></div>
@@ -489,8 +496,8 @@ function top(n){
 }
 function measureStep(n, title, intro, key, dur, read){
   return top(n)+`<h2 id="wizTitle">${title}</h2><p>${intro}</p>${read?`<div class="passage">${PASSAGE}</div>`:''}
-    <div class="ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" fill="none" stroke="#e7ddcf" stroke-width="14"/>
-      <circle id="mArc" cx="100" cy="100" r="88" fill="none" stroke="#1b1512" stroke-width="14" stroke-linecap="round" stroke-dasharray="${RING}" stroke-dashoffset="${RING}"/></svg>
+    <div class="ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" fill="none" stroke="#e2e2e2" stroke-width="14"/>
+      <circle id="mArc" cx="100" cy="100" r="88" fill="none" stroke="#111111" stroke-width="14" stroke-linecap="round" stroke-dasharray="${RING}" stroke-dashoffset="${RING}"/></svg>
       <div class="in"><div class="lvl" id="mLvl">--</div><span id="mLabel">dB</span></div></div>
     <button class="btn" data-a="measure" data-k="${key}" data-d="${dur}">Start</button>`;
 }
