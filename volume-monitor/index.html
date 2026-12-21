@@ -30,6 +30,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) max(20px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 40px) max(20px,env(safe-area-inset-left));display:grid;gap:20px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{font-size:22px;margin:0;white-space:nowrap}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:44px;height:44px;flex:none}
+.wtop .logo{width:48px;height:48px}
+.wtop .brand b{font-size:17px}
 h2{font-size:18px;margin:0}
 .small{font-size:14px;color:var(--dim)}
 section{background:var(--panel);border-radius:22px;padding:22px}
@@ -158,7 +162,7 @@ body.dim main > :not(#stage):not(header){opacity:.3}
 <body>
 <main>
   <header>
-    <h1>Volume Monitor</h1>
+    <div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M4 44C4 20 18 7 32 7S60 20 60 44Z" fill="#2c4766"/><path d="M14 18Q22 11 32 10" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/><rect x="2" y="40" width="60" height="8" rx="2" fill="#15202e"/><path d="M4 47Q32 59 60 47L62 50Q32 67 2 50Z" fill="#0f1720"/><path d="M32.0 9.5L37.4 20.1L49.1 21.9L40.7 30.3L42.6 42.1L32.0 36.7L21.4 42.1L23.3 30.3L14.9 21.9L26.6 20.1Z" fill="#d2ad70" stroke="#8a6a32" stroke-width="1.2" stroke-linejoin="round"/><text x="32" y="31.6" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="800" fill="#1b1512" letter-spacing="-.3">VM</text></svg><h1>Volume Monitor</h1></div>
     <button id="runBtn" aria-pressed="false" hidden>Pause</button>
   </header>
 
@@ -480,7 +484,7 @@ const ILLUS=`<svg class="illus" viewBox="0 0 400 180" role="img" aria-label="The
   <text x="205" y="170" text-anchor="middle" font-size="13" fill="#1b1512" font-family="system-ui" font-weight="600">Phone</text></svg>`;
 
 function top(n){
-  return `<div class="wtop"><div><b>Room setup</b><br><span>${n? `Step ${n} of 3`:'About 1 minute'}</span></div><button data-a="close" aria-label="Close room setup">×</button></div>
+  return `<div class="wtop"><div class="brand">${document.querySelector('header .logo').outerHTML}<div><b>Volume Monitor</b><br><span>Room setup · ${n? `step ${n} of 3`:'about 1 minute'}</span></div></div><button data-a="close" aria-label="Close room setup">×</button></div>
     <div class="track">${[1,2,3].map(k=>`<i class="${n>=k?'on':''}"></i>`).join('')}</div>`;
 }
 function measureStep(n, title, intro, key, dur, read){
