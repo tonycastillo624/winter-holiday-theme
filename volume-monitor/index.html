@@ -50,7 +50,10 @@ section{background:var(--panel);border-radius:22px;padding:22px}
 #peakmark{position:absolute;top:0;bottom:0;width:3px;background:var(--ink);opacity:.55;left:0}
 #thmark{position:absolute;top:0;bottom:0;width:4px;background:var(--over);left:50%}
 #scale{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
-#chart{display:block;width:100%;height:96px;margin-top:18px;border-radius:12px;background:var(--deep)}
+#face{display:block;width:min(230px,62vw);height:auto;margin:22px auto 0;overflow:visible}
+#mood{text-align:center;margin-top:4px;font-weight:600}
+#face.shake #faceG{animation:shake .35s ease-in-out infinite;transform-origin:110px 200px}
+@keyframes shake{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
 #startwrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--panel);border-radius:19px;text-align:center;padding:24px}
 #startwrap[hidden]{display:none}
 #startBtn{min-height:60px;font-size:19px;padding:0 32px;background:var(--brass);color:var(--pink)}
@@ -119,6 +122,10 @@ details .small{margin:4px 0 18px}
 .ring .in{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .ring .lvl{font-size:64px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .ring .in span{font-size:15px;color:var(--pdim);margin-top:4px}
+.mic{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start;background:#fff;border-radius:16px;padding:16px;margin:0 0 18px;font-size:15px;color:#3d332c}
+.mic svg{width:44px;height:44px;padding:10px;border-radius:50%;background:var(--pink);color:var(--paper);fill:var(--paper)}
+.mic b{color:var(--pink)}
+.err{background:#fbe3e3;color:#8f1f23!important;border-radius:12px;padding:12px 14px;font-size:15px!important}
 .passage{background:#fff;border-radius:16px;padding:16px 18px;font-size:17px;line-height:1.55;margin:0 0 20px;color:var(--pink)}
 .hero{background:var(--rc);color:#fff;border-radius:24px;padding:22px;margin-bottom:22px}
 .hero .eyebrow{font-size:14px;opacity:.9}
@@ -161,7 +168,31 @@ body.dim main > :not(#stage):not(header){opacity:.3}
     <div id="sub"><span>Limit <b id="thrShow">28</b></span><span>Peak <b id="peakShow">--</b></span></div>
     <div id="bar"><div id="fill"></div><div id="peakmark"></div><div id="thmark" title="Your limit"></div></div>
     <div id="scale"><span>15 · Perfect</span><span>Too loud · 32</span></div>
-    <canvas id="chart" aria-label="Loudness over the last minute; the dashed red line is your limit"></canvas>
+    <svg id="face" viewBox="0 0 220 220" role="img" aria-label="Hall monitor face: calm and green when you are quiet, red and angry when you are too loud">
+      <g id="faceG">
+        <ellipse cx="110" cy="210" rx="62" ry="7" fill="#000" opacity=".25"/>
+        <circle id="fHead" cx="110" cy="128" r="76" fill="#3fb6a8"/>
+        <path d="M58 168a76 76 0 0 0 104 0" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="14"/>
+        <!-- cap -->
+        <path d="M44 76C44 40 74 18 110 18s66 22 66 58z" fill="#24384f"/>
+        <path d="M66 32c12-8 26-11 44-11" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="6" stroke-linecap="round"/>
+        <rect x="42" y="70" width="136" height="16" rx="4" fill="#15202e"/>
+        <path d="M46 84q64 26 128 0l6 4q-70 34-140 0z" fill="#0f1720"/>
+        <path d="M110 30l13 7v15c0 9-6 15-13 18-7-3-13-9-13-18V37z" fill="#d2ad70"/>
+        <path d="M110 40l3.2 6.5 7.1 1-5.2 5 1.3 7.1-6.4-3.4-6.4 3.4 1.3-7.1-5.2-5 7.1-1z" fill="#8a6a32"/>
+        <!-- face -->
+        <path id="fBrowL" d="M66 106L94 106" stroke="#1b1512" stroke-width="7" stroke-linecap="round"/>
+        <path id="fBrowR" d="M126 106L154 106" stroke="#1b1512" stroke-width="7" stroke-linecap="round"/>
+        <ellipse id="fEyeL" cx="82" cy="130" rx="8" ry="11" fill="#1b1512"/>
+        <ellipse id="fEyeR" cx="138" cy="130" rx="8" ry="11" fill="#1b1512"/>
+        <circle cx="62" cy="152" r="9" fill="#fff" opacity=".16"/><circle cx="158" cy="152" r="9" fill="#fff" opacity=".16"/>
+        <path id="fMouth" d="M82 160Q110 186 138 160" fill="none" stroke="#1b1512" stroke-width="7" stroke-linecap="round"/>
+        <g id="fSteam" opacity="0" stroke="#e5484d" stroke-width="6" stroke-linecap="round" fill="none">
+          <path d="M186 96l10-10M192 108l14-2M180 84l2-14"/><path d="M34 96l-10-10M28 108l-14-2M40 84l-2-14"/>
+        </g>
+      </g>
+    </svg>
+    <div id="mood" class="small">Calm</div>
     <div id="startwrap">
       <button id="startBtn">Start listening</button>
       <div class="small">Your phone will ask to use the microphone. Nothing is recorded or sent anywhere: sound is measured on the phone and thrown away.</div>
@@ -260,7 +291,6 @@ const pct = v => Math.max(0, Math.min(100, (v-MIN)/(MAX-MIN)*100));
 // ---------- audio ----------
 let ctx, an, buf, stream, running=false, level=null, peak=-Infinity, peakT=0;
 let overSince=0, alarmOn=false, lastAlarm=0, wizMeasure=null;
-const hist = []; // {t, v}
 const st = {n:0, sumP:0, max:-Infinity, warn:0, overMs:0, ms:0, start:0};
 
 async function startAudio(){
@@ -290,7 +320,7 @@ function read(){
   return Math.max(5, 20*Math.log10(rms+1e-9) + S.cal); // floor for a silent or muted mic
 }
 
-let lastT=0, lastUi=0, lastHist=0;
+let lastT=0, lastUi=0;
 function loop(){
   if(!running) return;
   requestAnimationFrame(loop);
@@ -313,8 +343,8 @@ function loop(){
   setState(alarmOn? 'over' : level>=S.thr-S.near? 'near' : 'ok');
   $('fill').style.width=pct(level)+'%';
   $('peakmark').style.left=`calc(${pct(peak)}% - 2px)`;
-  if(now-lastHist>100){ lastHist=now; hist.push({t:now,v:level}); while(hist.length && now-hist[0].t>60000) hist.shift(); }
-  if(now-lastUi>150){ lastUi=now; $('db').textContent=Math.round(level); $('peakShow').textContent=Math.round(peak); drawChart(); stats(); }
+  face(level);
+  if(now-lastUi>150){ lastUi=now; $('db').textContent=Math.round(level); $('peakShow').textContent=Math.round(peak); stats(); }
 }
 let curState='';
 function setState(s){
@@ -323,6 +353,7 @@ function setState(s){
   document.documentElement.style.setProperty('--state', map[s][0]);
   $('status').textContent=map[s][1];
   $('stage').classList.toggle('alarm', s==='over');
+  $('face').classList.toggle('shake', s==='over');
 }
 function alarm(){
   lastAlarm=performance.now();
@@ -331,29 +362,27 @@ function alarm(){
   if(S.beep && ctx){ const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=880; g.gain.value=.08; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.15); }
 }
 
-// ---------- chart ----------
-const cv=$('chart'), cx=cv.getContext('2d');
-function drawChart(){
-  const w=cv.clientWidth, h=cv.clientHeight, r=devicePixelRatio||1;
-  if(!w) return;
-  if(cv.width!==w*r){ cv.width=w*r; cv.height=h*r; }
-  cx.setTransform(r,0,0,r,0,0); cx.clearRect(0,0,w,h);
-  const y=v=>h - Math.max(0,Math.min(1,(v-MIN)/(MAX-MIN)))*h;
-  if(S.room!=null){ cx.fillStyle='rgba(179,163,151,.10)'; cx.fillRect(0,y(S.room),w,h-y(S.room)); }
-  const now=performance.now();
-  if(hist.length>1){
-    cx.lineWidth=2.5; cx.lineJoin='round';
-    for(let i=1;i<hist.length;i++){
-      const a=hist[i-1], b=hist[i];
-      cx.strokeStyle = b.v>=S.thr? '#e5484d' : b.v>=S.thr-S.near? '#e8b341' : '#3fb6a8';
-      cx.beginPath(); cx.moveTo(w-(now-a.t)/60000*w, y(a.v)); cx.lineTo(w-(now-b.t)/60000*w, y(b.v)); cx.stroke();
-    }
-  }
-  cx.strokeStyle='#e5484d'; cx.setLineDash([6,5]); cx.lineWidth=2;
-  cx.beginPath(); cx.moveTo(0,y(S.thr)); cx.lineTo(w,y(S.thr)); cx.stroke(); cx.setLineDash([]);
-  cx.fillStyle='#b3a397'; cx.font='12px system-ui,sans-serif'; cx.fillText('Last 60 seconds',10,h-10);
+// ---------- hall monitor face ----------
+// mood m: 0 = calm (8 dB or more under the limit) ... 1 = mad (at or over the limit)
+const MOODS=['Calm','Keeping an eye on you','Getting irritated','Annoyed','Very annoyed','Angry'];
+let mood=-1;
+function face(v){
+  const m=Math.max(0,Math.min(1,(v-(S.thr-8))/8));
+  const key=Math.round(m*100); if(key===mood) return; mood=key; // redraw only on a visible change
+  const L=x=>x.toFixed(1);
+  $('fHead').setAttribute('fill',`hsl(${L(150*(1-m))} ${L(48+14*m)}% ${L(46+4*Math.sin(m*Math.PI))}%)`);
+  // brows: friendly arch when calm, slanted down toward the nose when mad
+  $('fBrowL').setAttribute('d',`M64 ${L(106)}Q80 ${L(99+5*m)} 95 ${L(100+18*m)}`);
+  $('fBrowR').setAttribute('d',`M156 ${L(106)}Q140 ${L(99+5*m)} 125 ${L(100+18*m)}`);
+  // eyes narrow as it gets annoyed
+  for(const e of ['fEyeL','fEyeR']) $(e).setAttribute('ry',L(11-5*m));
+  // mouth: smile -> flat -> frown
+  const end=160+4*m, ctrl=188-58*m;
+  $('fMouth').setAttribute('d',`M${L(80+6*m)} ${L(end)}Q110 ${L(ctrl)} ${L(140-6*m)} ${L(end)}`);
+  $('fSteam').setAttribute('opacity',L(Math.max(0,(m-.75)*4)));
+  $('mood').textContent=MOODS[m>=1? 5 : Math.floor(m*5)];
+  $('mood').style.color=`hsl(${L(150*(1-m))} 60% 60%)`;
 }
-const ro=new ResizeObserver(drawChart); ro.observe(cv);
 
 function stats(){
   if(!st.n) return;
@@ -378,7 +407,7 @@ function setThr(v){
   $('thr').value=S.thr; $('thrOut').textContent=S.thr; $('thrShow').textContent=S.thr;
   $('thmark').style.left=`calc(${pct(S.thr)}% - 2px)`;
   document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.v===S.thr));
-  drawChart();
+  face(level??MIN);
 }
 $('presets').innerHTML=PRESETS.map(p=>`<button data-v="${p.v}" aria-label="${p.n}, ${p.v} dB"><b>${p.v}</b><span>${p.n}</span></button>`).join('');
 $('presets').onclick=e=>{ const b=e.target.closest('button'); if(b) setThr(+b.dataset.v); };
@@ -407,7 +436,7 @@ function renderRoom(){
 const opts={optFlash:'flash',optVibe:'vibe',optBeep:'beep',optDim:'dim',optWake:'wake'};
 for(const [id,k] of Object.entries(opts)){ $(id).checked=S[k]; $(id).onchange=e=>{ S[k]=e.target.checked; save(); applyOpts(); }; }
 $('optHold').value=S.hold; $('optHold').onchange=e=>{S.hold=+e.target.value; save();};
-$('optNear').value=S.near; $('optNear').onchange=e=>{S.near=+e.target.value; save(); drawChart();};
+$('optNear').value=S.near; $('optNear').onchange=e=>{S.near=+e.target.value; save();};
 $('optCal').value=S.cal; $('optCal').onchange=e=>{ const v=+e.target.value; if(v>=40&&v<=140){ S.cal=v; save(); } else e.target.value=S.cal; };
 function applyOpts(){
   document.body.classList.toggle('dim', S.dim);
@@ -474,7 +503,11 @@ const STEPS=[
       <li>Keep the bottom edge of the phone, where the microphone is, uncovered.</li>
       <li>Set up as you will be during the proceeding: mask on if you voice-write, air running as usual.</li>
     </ol>
-    <button class="btn" data-a="next">I'm ready</button>`,
+    ${running? '' : `<div class="mic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <div><b>Microphone permission</b><br>Your phone will ask to use the microphone. Tap <b>Allow</b>. Sound is measured on the phone only: nothing is recorded or sent anywhere.</div></div>`}
+    <p id="micErr" class="err" hidden></p>
+    <button class="btn" data-a="${running?'next':'mic'}">${running?"I'm ready":'Allow microphone and start'}</button>
+    <div class="alt"><button class="link" data-a="skip">${S.room!=null? `Skip: use my last room (${roomInfo(S.room).short.toLowerCase()})` : 'Skip setup for now'}</button></div>`,
   ()=>measureStep(1,'Stay quiet','The app listens to the room by itself for 8 seconds.','room',8000),
   ()=>measureStep(2,'Read this aloud',`Use the voice you normally report in. The room measured <b>${Math.round(W.room)} dB, ${roomInfo(W.room).short.toLowerCase()}</b>.`,'voice',12000,true),
   ()=>{
@@ -508,17 +541,24 @@ function renderWiz(){
   $('wizBody').innerHTML=STEPS[W.step](); $('wiz').scrollTop=0;
   ($('wizBody').querySelector('.btn')||$('wizBody').querySelector('button'))?.focus({preventScroll:true});
 }
-async function openWiz(){
-  if(!running && !(await begin())) return;
+function openWiz(){
   W.step=0; W.pick=null; $('wiz').hidden=false; renderWiz();
 }
 function closeWiz(){ wizMeasure=null; $('wiz').hidden=true; $('setupBtn')?.focus(); }
 $('wiz').addEventListener('keydown',e=>{ if(e.key==='Escape') closeWiz(); });
-$('wizBody').onclick=e=>{
+$('wizBody').onclick=async e=>{
   const b=e.target.closest('button'); if(!b) return;
   const a=b.dataset.a;
   if(a==='close'||a==='keep'){ if(a==='keep'&&W.room!=null){ S.room=W.room; S.roomAt=Date.now(); save(); renderRoom(); } closeWiz(); }
   else if(a==='next'){ W.step++; renderWiz(); }
+  else if(a==='mic'||a==='skip'){
+    if(!running){
+      b.disabled=true;
+      const ok=await begin(); b.disabled=false;
+      if(!ok){ const er=$('micErr'); er.hidden=false; er.textContent=$('startwrap').querySelector('.small').textContent; return; }
+    }
+    if(a==='skip') closeWiz(); else { W.step++; renderWiz(); }
+  }
   else if(a==='redo'){ W.step=1; W.pick=null; renderWiz(); }
   else if(a==='pick'){ W.pick=+b.dataset.v; renderWiz(); }
   else if(a==='use'){ S.room=W.room; S.roomAt=Date.now(); save(); setThr(W.pick); renderRoom(); closeWiz(); }
@@ -549,7 +589,7 @@ $('wizBody').onclick=e=>{
 };
 
 // ---------- init ----------
-setThr(S.thr); applyOpts(); renderRoom(); curState='ready'; document.documentElement.style.setProperty('--state','var(--ok)');
+setThr(S.thr); applyOpts(); renderRoom(); openWiz(); curState='ready'; document.documentElement.style.setProperty('--state','var(--ok)');
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
