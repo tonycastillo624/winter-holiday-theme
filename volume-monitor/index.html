@@ -165,9 +165,9 @@ body.dim main > :not(#stage):not(header){opacity:.3}
   <section id="stage" aria-live="polite">
     <div id="status">Ready</div>
     <div id="big"><span id="db">--</span><small>dB</small></div>
-    <div id="sub"><span>Limit <b id="thrShow">28</b></span><span>Peak <b id="peakShow">--</b></span></div>
+    <div id="sub"><span>Limit <b id="thrShow">40</b></span><span>Peak <b id="peakShow">--</b></span></div>
     <div id="bar"><div id="fill"></div><div id="peakmark"></div><div id="thmark" title="Your limit"></div></div>
-    <div id="scale"><span>15 · Perfect</span><span>Too loud · 32</span></div>
+    <div id="scale"><span>20 · Silent room</span><span>Loud talking · 70</span></div>
     <svg id="face" viewBox="0 0 220 220" role="img" aria-label="Hall monitor face: calm and green when you are quiet, red and angry when you are too loud">
       <g id="faceG">
         <ellipse cx="110" cy="210" rx="62" ry="7" fill="#000" opacity=".25"/>
@@ -202,8 +202,8 @@ body.dim main > :not(#stage):not(header){opacity:.3}
   <section id="roomBand" class="none"></section>
 
   <section>
-    <div class="head"><h2>Loudness limit</h2><div class="thrnum"><span id="thrOut">28</span><small>dB</small></div></div>
-    <input type="range" id="thr" min="15" max="32" step="1" value="28" aria-label="Loudness limit in decibels">
+    <div class="head"><h2>Loudness limit</h2><div class="thrnum"><span id="thrOut">40</span><small>dB</small></div></div>
+    <input type="range" id="thr" min="20" max="70" step="1" value="40" aria-label="Loudness limit in decibels">
     <div id="presets"></div>
   </section>
 
@@ -230,8 +230,8 @@ body.dim main > :not(#stage):not(header){opacity:.3}
     <label class="opt">Dim everything but the meter <input type="checkbox" id="optDim"></label>
     <label class="opt">Keep screen awake <input type="checkbox" id="optWake" checked></label>
     <label class="opt">Microphone adjustment
-      <input type="number" id="optCal" step="1" min="40" max="140" value="100" inputmode="numeric"></label>
-    <p class="small">Phone microphones aren't calibrated sound meters, so readings are close estimates. If a silent room reads near 30, lower this number. If you have a real sound meter, set it so both read the same.</p>
+      <input type="number" id="optCal" step="1" min="40" max="140" value="110" inputmode="numeric"></label>
+    <p class="small">Phone microphones aren't calibrated sound meters, so readings are estimates. A quiet room usually measures 30 to 40 dB. If a silent room reads far from that, change this number: lower reads quieter, higher reads louder. With a real sound meter, set it so both read the same.</p>
     <h3>Tips for best results</h3>
     <ul>
       <li>Put the phone where the nearest person sits, or about arm's length away on the table.</li>
@@ -249,27 +249,30 @@ body.dim main > :not(#stage):not(header){opacity:.3}
 {
 const $ = id => document.getElementById(id);
 const PRESETS = [
-  {n:'Perfect', v:18},
-  {n:'Hushed', v:22},
-  {n:'Quiet', v:25},
-  {n:'Safe', v:28},
-  {n:'Max', v:30},
+  {n:'Whisper', v:30},
+  {n:'Hushed', v:35},
+  {n:'Quiet', v:40},
+  {n:'Soft', v:45},
+  {n:'Max', v:50},
 ];
-// Room types on the 15-32 scale. Edges: 18, 24, 29.
+// Room types in real-world dB (what a sound level meter would read). Edges: 30, 40, 50.
 const ROOMS=[
-  {max:18, name:'Very quiet room', short:'Very quiet', c:'#2f74b5', pts:[
+  {max:30, name:'Very quiet room', short:'Very quiet', c:'#2f74b5', pts:[
+    'Quieter than most rooms, like an empty room at night or a recording studio.',
     'Even soft speech can carry here, and people notice small sounds.',
     'Your limit matters most in a room like this, so the stricter limit is a good choice.',
     'The meter hears your voice clearly, so warnings will be accurate.']},
-  {max:24, name:'Quiet room', short:'Quiet', c:'#1f8577', pts:[
-    'Typical of a quiet courtroom or deposition room.',
+  {max:40, name:'Quiet room', short:'Quiet', c:'#1f8577', pts:[
+    'Typical of a quiet courtroom, library or deposition room between speakers.',
     'Soft voice writing should go unnoticed, but a raised voice will stand out.',
     'The meter hears your voice clearly, so warnings will be accurate.']},
-  {max:29, name:'Moderately loud room', short:'Moderately loud', c:'#a8740f', pts:[
+  {max:50, name:'Moderately loud room', short:'Moderately loud', c:'#a8740f', pts:[
+    'Typical of an office or a courtroom with the air running and people moving.',
     'Background noise, like air handling, movement or quiet talk, helps cover your voice, so you have a little more leeway.',
     'The meter also hears the room, so it reads higher even while you are silent.',
     'Check again if the noise changes, for example when the air turns off.']},
   {max:Infinity, name:'Loud room', short:'Loud', c:'#c2363b', pts:[
+    'About the level of people talking nearby.',
     'The room by itself is close to or over your limit, so the meter cannot tell your voice from the room.',
     'You may get warnings while you are silent. A limit based on your normal voice works best here.',
     'Your voice is well covered by the noise, so others are less likely to hear you.',
@@ -278,13 +281,15 @@ const ROOMS=[
 const roomInfo=v=>ROOMS.find(r=>v<r.max);
 
 const KEY = 'vm-settings-v1';
-const S = Object.assign({thr:28, cal:100, flash:true, vibe:true, beep:false, hold:700, near:2, dim:false, wake:true, room:null, roomAt:null}, load());
+const S = Object.assign({thr:40, cal:110, flash:true, vibe:true, beep:false, hold:700, near:2, dim:false, wake:true, room:null, roomAt:null}, load());
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{} }catch(e){ return {} } }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){} }
 
-const MIN=15, MAX=32;
-// settings saved by the older 30-90 version: bring them into the new range
-if(!(S.thr>=MIN&&S.thr<=MAX)) S.thr=28;
+const MIN=20, MAX=70;
+// Settings saved on the older 15-32 scale: move them to the real-world scale.
+// The old default mic adjustment (100) read about 10 dB low for most phones.
+if(S.scale!==2){ S.thr=40; S.room=null; S.roomAt=null; if(S.cal===100) S.cal=110; S.scale=2; save(); }
+if(!(S.thr>=MIN&&S.thr<=MAX)) S.thr=40;
 if(![1,2,3,4].includes(S.near)) S.near=2;
 const pct = v => Math.max(0, Math.min(100, (v-MIN)/(MAX-MIN)*100));
 
@@ -488,7 +493,7 @@ function measureStep(n, title, intro, key, dur, read){
 function roomHero(v){
   const r=roomInfo(v), i=ROOMS.indexOf(r);
   // marker sits inside its own zone; zones are drawn equal width
-  const lo=i?ROOMS[i-1].max:12, hi=r.max===Infinity?36:r.max;
+  const lo=i?ROOMS[i-1].max:20, hi=r.max===Infinity?60:r.max;
   const pos=(i+Math.max(.06,Math.min(.94,(v-lo)/(hi-lo))))*25;
   return `<div class="hero" style="--rc:${r.c}"><div class="eyebrow">Room measured at ${Math.round(v)} dB</div><h3>${r.name}</h3>
     <div class="zones">${ROOMS.map((_,k)=>`<span class="${k===i?'on':''}"></span>`).join('')}<i style="left:calc(${pos}% - 3px)"></i></div>
@@ -520,7 +525,7 @@ const STEPS=[
       : gap<3 ? 'Your voice barely rose above the room. From where the phone sits, you are very hard to hear.'
       : gap<10 ? 'People nearby can probably hear you faintly.'
       : 'People nearby can likely hear you. Consider the stricter limit, or check the phone isn\'t closer to you than the nearest person.';
-    const choices=[{k:'quiet',v:quiet,t:'Stay below the room',d:'Strict: warns whenever you are louder than the room.'},
+    const choices=[{k:'quiet',v:quiet,t:'Blend into the room',d:'Strict: warns as soon as your voice rises above the background noise.'},
                    {k:'normal',v:normal,t:'Warn when I get louder',d:'Your normal voice is fine; warns when you raise it.'}];
     const rec=loud||normal<=quiet? 'normal':'quiet';
     const list=normal===quiet? [choices.find(c=>c.k==='normal')] : choices;
